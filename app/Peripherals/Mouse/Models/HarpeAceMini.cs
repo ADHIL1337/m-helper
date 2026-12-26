@@ -22,8 +22,14 @@
             return "Harpe Ace Mini (Wired)";
         }
 
+        public override bool CanChangeDPICount()
+        {
+            return true;
+        }
+
         public override PollingRate[] SupportedPollingrates()
         {
+            if (Booster) return BoosterPollingrates();
             return new PollingRate[] {
                 PollingRate.PR125Hz,
                 PollingRate.PR250Hz,
@@ -116,6 +122,48 @@
         public override string GetDisplayName()
         {
             return "Harpe Ace Mini (OMNI)";
+        }
+    }
+
+    public class HarpeMiniCore : HarpeAceMiniWired
+    {
+        public HarpeMiniCore() : base(0x1C8F, false, "mi_00", 0x00)
+        {
+        }
+
+        public override string GetDisplayName()
+        {
+            return "ROG Harpe Mini Core";
+        }
+
+        public override int MaxDPI()
+        {
+            return 12_000;
+        }
+
+        public override bool HasXYDPI()
+        {
+            return false;
+        }
+
+        public override bool HasBattery()
+        {
+            return false;
+        }
+
+        public override bool HasAutoPowerOff()
+        {
+            return false;
+        }
+
+        public override bool HasLowBatteryWarning()
+        {
+            return false;
+        }
+
+        public override bool IsLightingModeSupported(LightingMode lightingMode)
+        {
+            return lightingMode != LightingMode.BatteryState && base.IsLightingModeSupported(lightingMode);
         }
     }
 

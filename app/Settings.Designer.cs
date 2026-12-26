@@ -30,14 +30,12 @@ namespace GHelper
         /// </summary>
         private void InitializeComponent()
         {
+            components = new System.ComponentModel.Container();
+            toolTip = new ToolTip(components);
             panelMatrix = new Panel();
-            panelMatrixAuto = new Panel();
-            checkMatrixLid = new CheckBox();
-            checkMatrix = new CheckBox();
             tableLayoutMatrix = new TableLayoutPanel();
             comboMatrix = new RComboBox();
             comboMatrixRunning = new RComboBox();
-            comboInterval = new RComboBox();
             buttonMatrix = new RButton();
             panelMatrixTitle = new Panel();
             pictureMatrix = new PictureBox();
@@ -51,7 +49,6 @@ namespace GHelper
             labelBatteryTitle = new Label();
             panelFooter = new Panel();
             tableButtons = new TableLayoutPanel();
-            buttonDonate = new RButton();
             buttonQuit = new RButton();
             buttonUpdates = new RButton();
             checkStartup = new CheckBox();
@@ -69,8 +66,8 @@ namespace GHelper
             labelTipGPU = new Label();
             tableAMD = new TableLayoutPanel();
             buttonAutoTDP = new RButton();
-            buttonOverlay = new RButton();
             buttonFPS = new RButton();
+            buttonOverlayAlly = new RButton();
             tableGPU = new TableLayoutPanel();
             buttonStopGPU = new RButton();
             buttonEco = new RButton();
@@ -98,15 +95,20 @@ namespace GHelper
             labelBacklight = new Label();
             tableLayoutKeyboard = new TableLayoutPanel();
             buttonKeyboard = new RButton();
-            panelColor = new Panel();
-            pictureColor2 = new PictureBox();
-            pictureColor = new PictureBox();
-            buttonKeyboardColor = new RButton();
+            buttonKeyboardColor = new RColorButton();
             comboKeyboard = new RComboBox();
             panelKeyboardTitle = new Panel();
             buttonFnLock = new RButton();
+            buttonOverlay = new RButton();
             pictureKeyboard = new PictureBox();
             labelKeyboard = new Label();
+            panelRearLight = new Panel();
+            tableLayoutRearLight = new TableLayoutPanel();
+            buttonRearColor = new RColorButton();
+            comboRearLight = new RComboBox();
+            panelRearLightTitle = new Panel();
+            pictureRearLight = new PictureBox();
+            labelRearLight = new Label();
             panelStartup = new Panel();
             labelCharge = new Label();
             panelPeripherals = new Panel();
@@ -135,9 +137,12 @@ namespace GHelper
             pictureGamma = new PictureBox();
             labelGammaTitle = new Label();
             panelVersion = new Panel();
+            buttonEnergySaver = new RButton();
+            buttonAmdOled = new RButton();
+            buttonArmoury = new RButton();
             labelVersion = new Label();
+            buttonHDRControl = new RButton();
             panelMatrix.SuspendLayout();
-            panelMatrixAuto.SuspendLayout();
             tableLayoutMatrix.SuspendLayout();
             panelMatrixTitle.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureMatrix).BeginInit();
@@ -161,11 +166,12 @@ namespace GHelper
             ((System.ComponentModel.ISupportInitialize)pictureScreen).BeginInit();
             panelKeyboard.SuspendLayout();
             tableLayoutKeyboard.SuspendLayout();
-            panelColor.SuspendLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureColor2).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)pictureColor).BeginInit();
             panelKeyboardTitle.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)pictureKeyboard).BeginInit();
+            panelRearLight.SuspendLayout();
+            tableLayoutRearLight.SuspendLayout();
+            panelRearLightTitle.SuspendLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureRearLight).BeginInit();
             panelStartup.SuspendLayout();
             panelPeripherals.SuspendLayout();
             tableLayoutPeripherals.SuspendLayout();
@@ -185,7 +191,6 @@ namespace GHelper
             panelMatrix.AccessibleRole = AccessibleRole.Grouping;
             panelMatrix.AutoSize = true;
             panelMatrix.AutoSizeMode = AutoSizeMode.GrowAndShrink;
-            panelMatrix.Controls.Add(panelMatrixAuto);
             panelMatrix.Controls.Add(tableLayoutMatrix);
             panelMatrix.Controls.Add(panelMatrixTitle);
             panelMatrix.Dock = DockStyle.Top;
@@ -194,48 +199,8 @@ namespace GHelper
             panelMatrix.Name = "panelMatrix";
             panelMatrix.Padding = new Padding(20, 20, 20, 11);
             panelMatrix.Size = new Size(827, 183);
-            panelMatrix.TabIndex = 3;
+            panelMatrix.TabIndex = 4;
             panelMatrix.TabStop = true;
-            // 
-            // panelMatrixAuto
-            // 
-            panelMatrixAuto.Controls.Add(checkMatrixLid);
-            panelMatrixAuto.Controls.Add(checkMatrix);
-            panelMatrixAuto.Dock = DockStyle.Top;
-            panelMatrixAuto.Location = new Point(20, 132);
-            panelMatrixAuto.Margin = new Padding(4);
-            panelMatrixAuto.Name = "panelMatrixAuto";
-            panelMatrixAuto.Padding = new Padding(8, 0, 0, 0);
-            panelMatrixAuto.Size = new Size(787, 40);
-            panelMatrixAuto.TabIndex = 47;
-            // 
-            // checkMatrixLid
-            // 
-            checkMatrixLid.AutoSize = true;
-            checkMatrixLid.Dock = DockStyle.Left;
-            checkMatrixLid.ForeColor = SystemColors.GrayText;
-            checkMatrixLid.Location = new Point(260, 0);
-            checkMatrixLid.Margin = new Padding(8, 4, 8, 4);
-            checkMatrixLid.Name = "checkMatrixLid";
-            checkMatrixLid.Size = new Size(253, 40);
-            checkMatrixLid.TabIndex = 46;
-            checkMatrixLid.Text = "Disable on lid close";
-            checkMatrixLid.UseVisualStyleBackColor = true;
-            checkMatrixLid.Visible = false;
-            // 
-            // checkMatrix
-            // 
-            checkMatrix.AutoSize = true;
-            checkMatrix.Dock = DockStyle.Left;
-            checkMatrix.ForeColor = SystemColors.GrayText;
-            checkMatrix.Location = new Point(8, 0);
-            checkMatrix.Margin = new Padding(8, 4, 8, 4);
-            checkMatrix.Name = "checkMatrix";
-            checkMatrix.Padding = new Padding(0, 0, 11, 0);
-            checkMatrix.Size = new Size(252, 40);
-            checkMatrix.TabIndex = 19;
-            checkMatrix.Text = Properties.Strings.TurnOffOnBattery;
-            checkMatrix.UseVisualStyleBackColor = true;
             // 
             // tableLayoutMatrix
             // 
@@ -248,7 +213,6 @@ namespace GHelper
             tableLayoutMatrix.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
             tableLayoutMatrix.Controls.Add(comboMatrix, 0, 0);
             tableLayoutMatrix.Controls.Add(comboMatrixRunning, 1, 0);
-            tableLayoutMatrix.Controls.Add(comboInterval, 2, 0);
             tableLayoutMatrix.Controls.Add(buttonMatrix, 2, 0);
             tableLayoutMatrix.Dock = DockStyle.Top;
             tableLayoutMatrix.Location = new Point(20, 60);
@@ -268,7 +232,6 @@ namespace GHelper
             comboMatrix.Dock = DockStyle.Top;
             comboMatrix.Font = new Font("Segoe UI", 9F);
             comboMatrix.FormattingEnabled = true;
-            comboMatrix.ItemHeight = 32;
             comboMatrix.Items.AddRange(new object[] { Properties.Strings.MatrixOff, Properties.Strings.MatrixDim, Properties.Strings.MatrixMedium, Properties.Strings.MatrixBright });
             comboMatrix.Location = new Point(10, 8);
             comboMatrix.Margin = new Padding(7, 8, 7, 4);
@@ -283,28 +246,12 @@ namespace GHelper
             comboMatrixRunning.Dock = DockStyle.Top;
             comboMatrixRunning.Font = new Font("Segoe UI", 9F);
             comboMatrixRunning.FormattingEnabled = true;
-            comboMatrixRunning.ItemHeight = 32;
-            comboMatrixRunning.Items.AddRange(new object[] { Properties.Strings.MatrixBanner, Properties.Strings.MatrixLogo, Properties.Strings.MatrixPicture, Properties.Strings.MatrixClock, Properties.Strings.MatrixAudio });
+            comboMatrixRunning.Items.AddRange(new object[] { Properties.Strings.MatrixBanner, Properties.Strings.MatrixLogo, Properties.Strings.MatrixPicture, Properties.Strings.MatrixClock, Properties.Strings.MatrixAudio, Properties.Strings.MatrixText });
             comboMatrixRunning.Location = new Point(270, 8);
             comboMatrixRunning.Margin = new Padding(7, 8, 7, 4);
             comboMatrixRunning.Name = "comboMatrixRunning";
             comboMatrixRunning.Size = new Size(246, 40);
             comboMatrixRunning.TabIndex = 17;
-            // 
-            // comboInterval
-            // 
-            comboInterval.BorderColor = Color.White;
-            comboInterval.ButtonColor = Color.FromArgb(255, 255, 255);
-            comboInterval.Dock = DockStyle.Top;
-            comboInterval.Font = new Font("Segoe UI", 9F);
-            comboInterval.FormattingEnabled = true;
-            comboInterval.ItemHeight = 32;
-            comboInterval.Location = new Point(10, 60);
-            comboInterval.Margin = new Padding(7, 8, 7, 4);
-            comboInterval.Name = "comboInterval";
-            comboInterval.Size = new Size(246, 40);
-            comboInterval.TabIndex = 19;
-            comboInterval.Visible = false;
             // 
             // buttonMatrix
             // 
@@ -312,7 +259,6 @@ namespace GHelper
             buttonMatrix.AutoSize = true;
             buttonMatrix.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             buttonMatrix.BackColor = SystemColors.ControlLight;
-            buttonMatrix.Badge = 0;
             buttonMatrix.BorderColor = Color.Transparent;
             buttonMatrix.BorderRadius = 2;
             buttonMatrix.Dock = DockStyle.Top;
@@ -321,10 +267,10 @@ namespace GHelper
             buttonMatrix.Location = new Point(527, 4);
             buttonMatrix.Margin = new Padding(4);
             buttonMatrix.MaximumSize = new Size(0, 48);
-            buttonMatrix.MinimumSize = new Size(0, 44);
+            buttonMatrix.MinimumSize = new Size(0, 48);
             buttonMatrix.Name = "buttonMatrix";
             buttonMatrix.Secondary = true;
-            buttonMatrix.Size = new Size(253, 44);
+            buttonMatrix.Size = new Size(253, 48);
             buttonMatrix.TabIndex = 18;
             buttonMatrix.Text = Properties.Strings.PictureGif;
             buttonMatrix.UseVisualStyleBackColor = false;
@@ -375,14 +321,13 @@ namespace GHelper
             panelBattery.Name = "panelBattery";
             panelBattery.Padding = new Padding(20, 15, 20, 0);
             panelBattery.Size = new Size(827, 104);
-            panelBattery.TabIndex = 5;
+            panelBattery.TabIndex = 8;
             // 
             // buttonBatteryFull
             // 
             buttonBatteryFull.Activated = false;
             buttonBatteryFull.Anchor = AnchorStyles.Top | AnchorStyles.Right;
             buttonBatteryFull.BackColor = SystemColors.ControlLight;
-            buttonBatteryFull.Badge = 0;
             buttonBatteryFull.BorderColor = Color.Transparent;
             buttonBatteryFull.BorderRadius = 2;
             buttonBatteryFull.FlatAppearance.BorderSize = 0;
@@ -390,6 +335,7 @@ namespace GHelper
             buttonBatteryFull.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
             buttonBatteryFull.ForeColor = SystemColors.ControlDark;
             buttonBatteryFull.Location = new Point(728, 62);
+            buttonBatteryFull.Borderless = true;
             buttonBatteryFull.Margin = new Padding(0);
             buttonBatteryFull.Name = "buttonBatteryFull";
             buttonBatteryFull.Secondary = true;
@@ -468,19 +414,16 @@ namespace GHelper
             panelFooter.Name = "panelFooter";
             panelFooter.Padding = new Padding(20, 10, 20, 20);
             panelFooter.Size = new Size(827, 88);
-            panelFooter.TabIndex = 7;
+            panelFooter.TabIndex = 11;
             // 
             // tableButtons
             // 
             tableButtons.AutoSize = true;
-            tableButtons.ColumnCount = 3;
-            tableButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3333321F));
-            tableButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3333321F));
-            tableButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33.3333321F));
-            tableButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 27F));
-            tableButtons.Controls.Add(buttonDonate, 0, 0);
-            tableButtons.Controls.Add(buttonQuit, 2, 0);
-            tableButtons.Controls.Add(buttonUpdates, 1, 0);
+            tableButtons.ColumnCount = 2;
+            tableButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableButtons.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 50F));
+            tableButtons.Controls.Add(buttonQuit, 1, 0);
+            tableButtons.Controls.Add(buttonUpdates, 0, 0);
             tableButtons.Dock = DockStyle.Top;
             tableButtons.Location = new Point(20, 10);
             tableButtons.Margin = new Padding(8, 4, 8, 4);
@@ -490,32 +433,10 @@ namespace GHelper
             tableButtons.Size = new Size(787, 58);
             tableButtons.TabIndex = 25;
             // 
-            // buttonDonate
-            // 
-            buttonDonate.Activated = false;
-            buttonDonate.BackColor = SystemColors.ControlLight;
-            buttonDonate.Badge = 0;
-            buttonDonate.BorderColor = Color.Transparent;
-            buttonDonate.BorderRadius = 2;
-            buttonDonate.Dock = DockStyle.Top;
-            buttonDonate.FlatStyle = FlatStyle.Flat;
-            buttonDonate.Image = Properties.Resources.icons8_dollar_32;
-            buttonDonate.ImageAlign = ContentAlignment.MiddleRight;
-            buttonDonate.Location = new Point(4, 5);
-            buttonDonate.Margin = new Padding(4, 5, 4, 5);
-            buttonDonate.Name = "buttonDonate";
-            buttonDonate.Secondary = true;
-            buttonDonate.Size = new Size(254, 48);
-            buttonDonate.TabIndex = 3;
-            buttonDonate.Text = "&Donate";
-            buttonDonate.TextImageRelation = TextImageRelation.ImageBeforeText;
-            buttonDonate.UseVisualStyleBackColor = false;
-            // 
             // buttonQuit
             // 
             buttonQuit.Activated = false;
             buttonQuit.BackColor = SystemColors.ControlLight;
-            buttonQuit.Badge = 0;
             buttonQuit.BorderColor = Color.Transparent;
             buttonQuit.BorderRadius = 2;
             buttonQuit.Dock = DockStyle.Top;
@@ -536,7 +457,6 @@ namespace GHelper
             // 
             buttonUpdates.Activated = false;
             buttonUpdates.BackColor = SystemColors.ControlLight;
-            buttonUpdates.Badge = 0;
             buttonUpdates.BorderColor = Color.Transparent;
             buttonUpdates.BorderRadius = 2;
             buttonUpdates.Dock = DockStyle.Top;
@@ -609,7 +529,6 @@ namespace GHelper
             buttonSilent.Activated = false;
             buttonSilent.BackColor = SystemColors.ControlLightLight;
             buttonSilent.BackgroundImageLayout = ImageLayout.None;
-            buttonSilent.Badge = 0;
             buttonSilent.BorderColor = Color.Transparent;
             buttonSilent.BorderRadius = 5;
             buttonSilent.Dock = DockStyle.Fill;
@@ -632,7 +551,6 @@ namespace GHelper
             // 
             buttonBalanced.Activated = false;
             buttonBalanced.BackColor = SystemColors.ControlLightLight;
-            buttonBalanced.Badge = 0;
             buttonBalanced.BorderColor = Color.Transparent;
             buttonBalanced.BorderRadius = 5;
             buttonBalanced.Dock = DockStyle.Fill;
@@ -655,7 +573,6 @@ namespace GHelper
             // 
             buttonTurbo.Activated = false;
             buttonTurbo.BackColor = SystemColors.ControlLightLight;
-            buttonTurbo.Badge = 0;
             buttonTurbo.BorderColor = Color.Transparent;
             buttonTurbo.BorderRadius = 5;
             buttonTurbo.Dock = DockStyle.Fill;
@@ -678,7 +595,6 @@ namespace GHelper
             // 
             buttonFans.Activated = false;
             buttonFans.BackColor = SystemColors.ControlLight;
-            buttonFans.Badge = 0;
             buttonFans.BorderColor = Color.Transparent;
             buttonFans.BorderRadius = 5;
             buttonFans.Dock = DockStyle.Fill;
@@ -783,7 +699,7 @@ namespace GHelper
             tableAMD.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
             tableAMD.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
             tableAMD.Controls.Add(buttonAutoTDP, 0, 0);
-            tableAMD.Controls.Add(buttonOverlay, 0, 0);
+            tableAMD.Controls.Add(buttonOverlayAlly, 0, 0);
             tableAMD.Controls.Add(buttonFPS, 0, 0);
             tableAMD.Dock = DockStyle.Top;
             tableAMD.Location = new Point(20, 316);
@@ -799,7 +715,6 @@ namespace GHelper
             // 
             buttonAutoTDP.Activated = false;
             buttonAutoTDP.BackColor = SystemColors.ControlLightLight;
-            buttonAutoTDP.Badge = 0;
             buttonAutoTDP.BorderColor = Color.Transparent;
             buttonAutoTDP.BorderRadius = 5;
             buttonAutoTDP.Dock = DockStyle.Fill;
@@ -818,34 +733,10 @@ namespace GHelper
             buttonAutoTDP.TextImageRelation = TextImageRelation.ImageBeforeText;
             buttonAutoTDP.UseVisualStyleBackColor = false;
             // 
-            // buttonOverlay
-            // 
-            buttonOverlay.Activated = false;
-            buttonOverlay.BackColor = SystemColors.ControlLightLight;
-            buttonOverlay.Badge = 0;
-            buttonOverlay.BorderColor = Color.Transparent;
-            buttonOverlay.BorderRadius = 5;
-            buttonOverlay.Dock = DockStyle.Fill;
-            buttonOverlay.FlatAppearance.BorderSize = 0;
-            buttonOverlay.FlatStyle = FlatStyle.Flat;
-            buttonOverlay.ForeColor = SystemColors.ControlText;
-            buttonOverlay.Image = Properties.Resources.icons8_heartbeat_32;
-            buttonOverlay.ImageAlign = ContentAlignment.MiddleRight;
-            buttonOverlay.Location = new Point(266, 4);
-            buttonOverlay.Margin = new Padding(4);
-            buttonOverlay.Name = "buttonOverlay";
-            buttonOverlay.Secondary = false;
-            buttonOverlay.Size = new Size(254, 72);
-            buttonOverlay.TabIndex = 12;
-            buttonOverlay.Text = "AMD Overlay";
-            buttonOverlay.TextImageRelation = TextImageRelation.ImageBeforeText;
-            buttonOverlay.UseVisualStyleBackColor = false;
-            // 
             // buttonFPS
             // 
             buttonFPS.Activated = false;
             buttonFPS.BackColor = SystemColors.ControlLightLight;
-            buttonFPS.Badge = 0;
             buttonFPS.BorderColor = Color.Transparent;
             buttonFPS.BorderRadius = 5;
             buttonFPS.Dock = DockStyle.Fill;
@@ -863,6 +754,28 @@ namespace GHelper
             buttonFPS.Text = "FPS Limit OFF";
             buttonFPS.TextImageRelation = TextImageRelation.ImageBeforeText;
             buttonFPS.UseVisualStyleBackColor = false;
+            //
+            // buttonOverlayAlly
+            //
+            buttonOverlayAlly.Activated = false;
+            buttonOverlayAlly.BackColor = SystemColors.ControlLightLight;
+            buttonOverlayAlly.BorderColor = Color.Transparent;
+            buttonOverlayAlly.BorderRadius = 5;
+            buttonOverlayAlly.Dock = DockStyle.Fill;
+            buttonOverlayAlly.FlatAppearance.BorderSize = 0;
+            buttonOverlayAlly.FlatStyle = FlatStyle.Flat;
+            buttonOverlayAlly.ForeColor = SystemColors.ControlText;
+            buttonOverlayAlly.Image = Properties.Resources.icons8_heartbeat_32;
+            buttonOverlayAlly.ImageAlign = ContentAlignment.MiddleRight;
+            buttonOverlayAlly.Location = new Point(266, 4);
+            buttonOverlayAlly.Margin = new Padding(4);
+            buttonOverlayAlly.Name = "buttonOverlayAlly";
+            buttonOverlayAlly.Secondary = false;
+            buttonOverlayAlly.Size = new Size(254, 72);
+            buttonOverlayAlly.TabIndex = 12;
+            buttonOverlayAlly.Text = "Overlay";
+            buttonOverlayAlly.TextImageRelation = TextImageRelation.ImageBeforeText;
+            buttonOverlayAlly.UseVisualStyleBackColor = false;
             // 
             // tableGPU
             // 
@@ -893,7 +806,6 @@ namespace GHelper
             // 
             buttonStopGPU.Activated = false;
             buttonStopGPU.BackColor = SystemColors.ControlLightLight;
-            buttonStopGPU.Badge = 0;
             buttonStopGPU.BorderColor = Color.Transparent;
             buttonStopGPU.BorderRadius = 5;
             buttonStopGPU.CausesValidation = false;
@@ -918,7 +830,6 @@ namespace GHelper
             // 
             buttonEco.Activated = false;
             buttonEco.BackColor = SystemColors.ControlLightLight;
-            buttonEco.Badge = 0;
             buttonEco.BorderColor = Color.Transparent;
             buttonEco.BorderRadius = 5;
             buttonEco.CausesValidation = false;
@@ -942,7 +853,6 @@ namespace GHelper
             // 
             buttonStandard.Activated = false;
             buttonStandard.BackColor = SystemColors.ControlLightLight;
-            buttonStandard.Badge = 0;
             buttonStandard.BorderColor = Color.Transparent;
             buttonStandard.BorderRadius = 5;
             buttonStandard.Dock = DockStyle.Top;
@@ -965,7 +875,6 @@ namespace GHelper
             // 
             buttonXGM.Activated = false;
             buttonXGM.BackColor = SystemColors.ControlLightLight;
-            buttonXGM.Badge = 0;
             buttonXGM.BorderColor = Color.Transparent;
             buttonXGM.BorderRadius = 5;
             buttonXGM.Dock = DockStyle.Top;
@@ -989,7 +898,6 @@ namespace GHelper
             // 
             buttonOptimized.Activated = false;
             buttonOptimized.BackColor = SystemColors.ControlLightLight;
-            buttonOptimized.Badge = 0;
             buttonOptimized.BorderColor = Color.Transparent;
             buttonOptimized.BorderRadius = 5;
             buttonOptimized.Dock = DockStyle.Top;
@@ -1012,7 +920,6 @@ namespace GHelper
             // 
             buttonUltimate.Activated = false;
             buttonUltimate.BackColor = SystemColors.ControlLightLight;
-            buttonUltimate.Badge = 0;
             buttonUltimate.BorderColor = Color.Transparent;
             buttonUltimate.BorderRadius = 5;
             buttonUltimate.Dock = DockStyle.Top;
@@ -1117,6 +1024,7 @@ namespace GHelper
             tableScreen.Controls.Add(button120Hz, 2, 0);
             tableScreen.Controls.Add(buttonMiniled, 3, 0);
             tableScreen.Controls.Add(buttonFHD, 3, 0);
+            tableScreen.Controls.Add(buttonHDRControl, 3, 0);
             tableScreen.Dock = DockStyle.Top;
             tableScreen.Location = new Point(20, 51);
             tableScreen.Margin = new Padding(8, 4, 8, 4);
@@ -1131,7 +1039,6 @@ namespace GHelper
             // 
             buttonScreenAuto.Activated = false;
             buttonScreenAuto.BackColor = SystemColors.ControlLightLight;
-            buttonScreenAuto.Badge = 0;
             buttonScreenAuto.BorderColor = Color.Transparent;
             buttonScreenAuto.BorderRadius = 5;
             buttonScreenAuto.Dock = DockStyle.Fill;
@@ -1151,7 +1058,6 @@ namespace GHelper
             // 
             button60Hz.Activated = false;
             button60Hz.BackColor = SystemColors.ControlLightLight;
-            button60Hz.Badge = 0;
             button60Hz.BorderColor = Color.Transparent;
             button60Hz.BorderRadius = 5;
             button60Hz.CausesValidation = false;
@@ -1172,7 +1078,6 @@ namespace GHelper
             // 
             button120Hz.Activated = false;
             button120Hz.BackColor = SystemColors.ControlLightLight;
-            button120Hz.Badge = 0;
             button120Hz.BorderColor = Color.Transparent;
             button120Hz.BorderRadius = 5;
             button120Hz.Dock = DockStyle.Fill;
@@ -1192,7 +1097,6 @@ namespace GHelper
             // 
             buttonMiniled.Activated = false;
             buttonMiniled.BackColor = SystemColors.ControlLightLight;
-            buttonMiniled.Badge = 0;
             buttonMiniled.BorderColor = Color.Transparent;
             buttonMiniled.BorderRadius = 5;
             buttonMiniled.CausesValidation = false;
@@ -1200,11 +1104,11 @@ namespace GHelper
             buttonMiniled.FlatAppearance.BorderSize = 0;
             buttonMiniled.FlatStyle = FlatStyle.Flat;
             buttonMiniled.ForeColor = SystemColors.ControlText;
-            buttonMiniled.Location = new Point(4, 84);
+            buttonMiniled.Location = new Point(592, 4);
             buttonMiniled.Margin = new Padding(4);
             buttonMiniled.Name = "buttonMiniled";
             buttonMiniled.Secondary = false;
-            buttonMiniled.Size = new Size(188, 12);
+            buttonMiniled.Size = new Size(191, 72);
             buttonMiniled.TabIndex = 12;
             buttonMiniled.Text = Properties.Strings.Multizone;
             buttonMiniled.UseVisualStyleBackColor = false;
@@ -1213,7 +1117,6 @@ namespace GHelper
             // 
             buttonFHD.Activated = false;
             buttonFHD.BackColor = SystemColors.ControlLightLight;
-            buttonFHD.Badge = 0;
             buttonFHD.BorderColor = Color.Transparent;
             buttonFHD.BorderRadius = 5;
             buttonFHD.CausesValidation = false;
@@ -1221,11 +1124,11 @@ namespace GHelper
             buttonFHD.FlatAppearance.BorderSize = 0;
             buttonFHD.FlatStyle = FlatStyle.Flat;
             buttonFHD.ForeColor = SystemColors.ControlText;
-            buttonFHD.Location = new Point(592, 4);
+            buttonFHD.Location = new Point(4, 84);
             buttonFHD.Margin = new Padding(4);
             buttonFHD.Name = "buttonFHD";
             buttonFHD.Secondary = false;
-            buttonFHD.Size = new Size(191, 72);
+            buttonFHD.Size = new Size(188, 12);
             buttonFHD.TabIndex = 13;
             buttonFHD.Text = "FHD";
             buttonFHD.UseVisualStyleBackColor = false;
@@ -1274,7 +1177,7 @@ namespace GHelper
             labelSreen.Name = "labelSreen";
             labelSreen.Size = new Size(176, 32);
             labelSreen.TabIndex = 26;
-            labelSreen.Text = "Laptop Screen";
+            labelSreen.Text = "Screen";
             // 
             // panelKeyboard
             // 
@@ -1290,7 +1193,7 @@ namespace GHelper
             panelKeyboard.Name = "panelKeyboard";
             panelKeyboard.Padding = new Padding(20, 20, 20, 0);
             panelKeyboard.Size = new Size(827, 146);
-            panelKeyboard.TabIndex = 4;
+            panelKeyboard.TabIndex = 6;
             panelKeyboard.TabStop = true;
             // 
             // labelBacklight
@@ -1315,7 +1218,7 @@ namespace GHelper
             tableLayoutKeyboard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
             tableLayoutKeyboard.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
             tableLayoutKeyboard.Controls.Add(buttonKeyboard, 0, 0);
-            tableLayoutKeyboard.Controls.Add(panelColor, 0, 0);
+            tableLayoutKeyboard.Controls.Add(buttonKeyboardColor, 0, 0);
             tableLayoutKeyboard.Controls.Add(comboKeyboard, 0, 0);
             tableLayoutKeyboard.Dock = DockStyle.Top;
             tableLayoutKeyboard.Location = new Point(20, 60);
@@ -1329,10 +1232,8 @@ namespace GHelper
             // buttonKeyboard
             // 
             buttonKeyboard.Activated = false;
-            buttonKeyboard.AutoSize = true;
             buttonKeyboard.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             buttonKeyboard.BackColor = SystemColors.ControlLight;
-            buttonKeyboard.Badge = 0;
             buttonKeyboard.BorderColor = Color.Transparent;
             buttonKeyboard.BorderRadius = 2;
             buttonKeyboard.Dock = DockStyle.Top;
@@ -1342,56 +1243,19 @@ namespace GHelper
             buttonKeyboard.ImageAlign = ContentAlignment.MiddleRight;
             buttonKeyboard.Location = new Point(528, 4);
             buttonKeyboard.Margin = new Padding(4);
-            buttonKeyboard.MaximumSize = new Size(0, 48);
-            buttonKeyboard.MinimumSize = new Size(0, 44);
             buttonKeyboard.Name = "buttonKeyboard";
             buttonKeyboard.Secondary = true;
-            buttonKeyboard.Size = new Size(255, 44);
+            buttonKeyboard.Size = new Size(255, 48);
             buttonKeyboard.TabIndex = 37;
             buttonKeyboard.Text = "&Extra";
             buttonKeyboard.TextImageRelation = TextImageRelation.ImageBeforeText;
             buttonKeyboard.UseVisualStyleBackColor = false;
-            // 
-            // panelColor
-            // 
-            panelColor.AutoSize = true;
-            panelColor.Controls.Add(pictureColor2);
-            panelColor.Controls.Add(pictureColor);
-            panelColor.Controls.Add(buttonKeyboardColor);
-            panelColor.Dock = DockStyle.Fill;
-            panelColor.Location = new Point(266, 4);
-            panelColor.Margin = new Padding(4);
-            panelColor.Name = "panelColor";
-            panelColor.Size = new Size(254, 44);
-            panelColor.TabIndex = 36;
-            // 
-            // pictureColor2
-            // 
-            pictureColor2.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            pictureColor2.Location = new Point(187, 13);
-            pictureColor2.Margin = new Padding(8);
-            pictureColor2.Name = "pictureColor2";
-            pictureColor2.Size = new Size(20, 20);
-            pictureColor2.TabIndex = 41;
-            pictureColor2.TabStop = false;
-            // 
-            // pictureColor
-            // 
-            pictureColor.Anchor = AnchorStyles.Top | AnchorStyles.Right;
-            pictureColor.Location = new Point(218, 13);
-            pictureColor.Margin = new Padding(8);
-            pictureColor.Name = "pictureColor";
-            pictureColor.Size = new Size(20, 20);
-            pictureColor.TabIndex = 40;
-            pictureColor.TabStop = false;
-            // 
+            //
             // buttonKeyboardColor
-            // 
+            //
             buttonKeyboardColor.Activated = false;
-            buttonKeyboardColor.AutoSize = true;
             buttonKeyboardColor.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             buttonKeyboardColor.BackColor = SystemColors.ButtonHighlight;
-            buttonKeyboardColor.Badge = 0;
             buttonKeyboardColor.BorderColor = Color.Transparent;
             buttonKeyboardColor.BorderRadius = 2;
             buttonKeyboardColor.Dock = DockStyle.Top;
@@ -1399,11 +1263,9 @@ namespace GHelper
             buttonKeyboardColor.ForeColor = SystemColors.ControlText;
             buttonKeyboardColor.Location = new Point(0, 0);
             buttonKeyboardColor.Margin = new Padding(4);
-            buttonKeyboardColor.MaximumSize = new Size(0, 48);
-            buttonKeyboardColor.MinimumSize = new Size(0, 44);
             buttonKeyboardColor.Name = "buttonKeyboardColor";
             buttonKeyboardColor.Secondary = false;
-            buttonKeyboardColor.Size = new Size(254, 44);
+            buttonKeyboardColor.Size = new Size(254, 48);
             buttonKeyboardColor.TabIndex = 14;
             buttonKeyboardColor.Text = Properties.Strings.Color;
             buttonKeyboardColor.UseVisualStyleBackColor = false;
@@ -1416,7 +1278,6 @@ namespace GHelper
             comboKeyboard.FlatStyle = FlatStyle.Flat;
             comboKeyboard.Font = new Font("Segoe UI", 9F);
             comboKeyboard.FormattingEnabled = true;
-            comboKeyboard.ItemHeight = 32;
             comboKeyboard.Items.AddRange(new object[] { "Static", "Breathe", "Rainbow", "Strobe" });
             comboKeyboard.Location = new Point(7, 7);
             comboKeyboard.Margin = new Padding(7, 7, 7, 4);
@@ -1426,6 +1287,7 @@ namespace GHelper
             // 
             // panelKeyboardTitle
             // 
+            panelKeyboardTitle.Controls.Add(buttonOverlay);
             panelKeyboardTitle.Controls.Add(buttonFnLock);
             panelKeyboardTitle.Controls.Add(pictureKeyboard);
             panelKeyboardTitle.Controls.Add(labelKeyboard);
@@ -1433,7 +1295,7 @@ namespace GHelper
             panelKeyboardTitle.Location = new Point(20, 20);
             panelKeyboardTitle.Margin = new Padding(0);
             panelKeyboardTitle.Name = "panelKeyboardTitle";
-            panelKeyboardTitle.Padding = new Padding(0, 0, 5, 0);
+            panelKeyboardTitle.Padding = new Padding(0, 0, 4, 0);
             panelKeyboardTitle.Size = new Size(787, 40);
             panelKeyboardTitle.TabIndex = 40;
             // 
@@ -1441,22 +1303,42 @@ namespace GHelper
             // 
             buttonFnLock.Activated = false;
             buttonFnLock.BackColor = SystemColors.ControlLight;
-            buttonFnLock.Badge = 0;
             buttonFnLock.BorderColor = Color.Transparent;
             buttonFnLock.BorderRadius = 2;
+            buttonFnLock.Borderless = true;
             buttonFnLock.Dock = DockStyle.Right;
             buttonFnLock.FlatAppearance.BorderSize = 0;
             buttonFnLock.FlatStyle = FlatStyle.Flat;
             buttonFnLock.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
             buttonFnLock.ForeColor = SystemColors.ControlDark;
-            buttonFnLock.Location = new Point(675, 0);
+            buttonFnLock.Location = new Point(659, 0);
             buttonFnLock.Margin = new Padding(0);
             buttonFnLock.Name = "buttonFnLock";
             buttonFnLock.Secondary = true;
-            buttonFnLock.Size = new Size(107, 40);
+            buttonFnLock.Size = new Size(124, 40);
             buttonFnLock.TabIndex = 4;
             buttonFnLock.Text = "FN-Lock";
             buttonFnLock.UseVisualStyleBackColor = false;
+            // 
+            // buttonOverlay
+            // 
+            buttonOverlay.Activated = false;
+            buttonOverlay.BackColor = SystemColors.ControlLight;
+            buttonOverlay.BorderColor = Color.Transparent;
+            buttonOverlay.BorderRadius = 2;
+            buttonOverlay.Borderless = true;
+            buttonOverlay.FlatAppearance.BorderSize = 0;
+            buttonOverlay.FlatStyle = FlatStyle.Flat;
+            buttonOverlay.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
+            buttonOverlay.ForeColor = SystemColors.ControlDark;
+            buttonOverlay.Location = new Point(528, 0);
+            buttonOverlay.Margin = new Padding(0);
+            buttonOverlay.Name = "buttonOverlay";
+            buttonOverlay.Secondary = true;
+            buttonOverlay.Size = new Size(123, 40);
+            buttonOverlay.TabIndex = 5;
+            buttonOverlay.Text = "Overlay";
+            buttonOverlay.UseVisualStyleBackColor = false;
             // 
             // pictureKeyboard
             // 
@@ -1480,6 +1362,113 @@ namespace GHelper
             labelKeyboard.TabIndex = 34;
             labelKeyboard.Text = "Laptop Keyboard";
             // 
+            // panelRearLight
+            // 
+            panelRearLight.AccessibleRole = AccessibleRole.Grouping;
+            panelRearLight.AutoSize = true;
+            panelRearLight.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            panelRearLight.Controls.Add(tableLayoutRearLight);
+            panelRearLight.Controls.Add(panelRearLightTitle);
+            panelRearLight.Dock = DockStyle.Top;
+            panelRearLight.Location = new Point(11, 1540);
+            panelRearLight.Margin = new Padding(0);
+            panelRearLight.Name = "panelRearLight";
+            panelRearLight.Padding = new Padding(20, 20, 20, 0);
+            panelRearLight.Size = new Size(827, 112);
+            panelRearLight.TabIndex = 7;
+            panelRearLight.TabStop = true;
+            panelRearLight.Visible = false;
+            // 
+            // tableLayoutRearLight
+            // 
+            tableLayoutRearLight.AutoSize = true;
+            tableLayoutRearLight.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            tableLayoutRearLight.ColumnCount = 3;
+            tableLayoutRearLight.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
+            tableLayoutRearLight.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
+            tableLayoutRearLight.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 33F));
+            tableLayoutRearLight.Controls.Add(buttonRearColor, 0, 0);
+            tableLayoutRearLight.Controls.Add(comboRearLight, 0, 0);
+            tableLayoutRearLight.Dock = DockStyle.Top;
+            tableLayoutRearLight.Location = new Point(20, 60);
+            tableLayoutRearLight.Margin = new Padding(8, 4, 8, 4);
+            tableLayoutRearLight.Name = "tableLayoutRearLight";
+            tableLayoutRearLight.RowCount = 1;
+            tableLayoutRearLight.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
+            tableLayoutRearLight.Size = new Size(787, 52);
+            tableLayoutRearLight.TabIndex = 39;
+            //
+            // buttonRearColor
+            //
+            buttonRearColor.Activated = false;
+            buttonRearColor.AutoSize = true;
+            buttonRearColor.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            buttonRearColor.BackColor = SystemColors.ButtonHighlight;
+            buttonRearColor.BorderColor = Color.Transparent;
+            buttonRearColor.BorderRadius = 2;
+            buttonRearColor.Dock = DockStyle.Top;
+            buttonRearColor.FlatStyle = FlatStyle.Flat;
+            buttonRearColor.ForeColor = SystemColors.ControlText;
+            buttonRearColor.Location = new Point(0, 0);
+            buttonRearColor.Margin = new Padding(4);
+            buttonRearColor.MaximumSize = new Size(0, 48);
+            buttonRearColor.MinimumSize = new Size(0, 44);
+            buttonRearColor.Name = "buttonRearColor";
+            buttonRearColor.Secondary = false;
+            buttonRearColor.Size = new Size(254, 44);
+            buttonRearColor.TabIndex = 14;
+            buttonRearColor.Text = Properties.Strings.Color;
+            buttonRearColor.UseVisualStyleBackColor = false;
+            // 
+            // comboRearLight
+            // 
+            comboRearLight.BorderColor = Color.White;
+            comboRearLight.ButtonColor = Color.FromArgb(255, 255, 255);
+            comboRearLight.Dock = DockStyle.Top;
+            comboRearLight.FlatStyle = FlatStyle.Flat;
+            comboRearLight.Font = new Font("Segoe UI", 9F);
+            comboRearLight.FormattingEnabled = true;
+            comboRearLight.Items.AddRange(new object[] { "Static", "Breathe", "Color Cycle", "Strobe" });
+            comboRearLight.Location = new Point(7, 7);
+            comboRearLight.Margin = new Padding(7, 7, 7, 4);
+            comboRearLight.Name = "comboRearLight";
+            comboRearLight.Size = new Size(248, 40);
+            comboRearLight.TabIndex = 13;
+            // 
+            // panelRearLightTitle
+            // 
+            panelRearLightTitle.Controls.Add(pictureRearLight);
+            panelRearLightTitle.Controls.Add(labelRearLight);
+            panelRearLightTitle.Dock = DockStyle.Top;
+            panelRearLightTitle.Location = new Point(20, 20);
+            panelRearLightTitle.Margin = new Padding(0);
+            panelRearLightTitle.Name = "panelRearLightTitle";
+            panelRearLightTitle.Padding = new Padding(0, 0, 5, 0);
+            panelRearLightTitle.Size = new Size(787, 40);
+            panelRearLightTitle.TabIndex = 40;
+            // 
+            // labelRearLight
+            // 
+            labelRearLight.AutoSize = true;
+            labelRearLight.Font = new Font("Segoe UI", 9F, FontStyle.Bold);
+            labelRearLight.Location = new Point(43, 0);
+            labelRearLight.Margin = new Padding(4, 0, 4, 0);
+            labelRearLight.Name = "labelRearLight";
+            labelRearLight.Size = new Size(120, 32);
+            labelRearLight.TabIndex = 34;
+            labelRearLight.Text = "Rear Light";
+            // 
+            // pictureRearLight
+            // 
+            pictureRearLight.BackgroundImage = Properties.Resources.icons8_show_right_side_panel_48;
+            pictureRearLight.BackgroundImageLayout = ImageLayout.Zoom;
+            pictureRearLight.Location = new Point(8, 0);
+            pictureRearLight.Margin = new Padding(4);
+            pictureRearLight.Name = "pictureRearLight";
+            pictureRearLight.Size = new Size(32, 32);
+            pictureRearLight.TabIndex = 35;
+            pictureRearLight.TabStop = false;
+            // 
             // panelStartup
             // 
             panelStartup.Controls.Add(labelCharge);
@@ -1490,7 +1479,7 @@ namespace GHelper
             panelStartup.Name = "panelStartup";
             panelStartup.Padding = new Padding(20, 0, 20, 0);
             panelStartup.Size = new Size(827, 50);
-            panelStartup.TabIndex = 6;
+            panelStartup.TabIndex = 9;
             // 
             // labelCharge
             // 
@@ -1515,12 +1504,12 @@ namespace GHelper
             panelPeripherals.Name = "panelPeripherals";
             panelPeripherals.Padding = new Padding(20, 5, 20, 10);
             panelPeripherals.Size = new Size(827, 143);
-            panelPeripherals.TabIndex = 4;
+            panelPeripherals.TabIndex = 7;
             panelPeripherals.Visible = false;
             // 
             // tableLayoutPeripherals
             // 
-            tableLayoutPeripherals.AutoSize = true;
+            tableLayoutPeripherals.AutoSize = false;
             tableLayoutPeripherals.AutoSizeMode = AutoSizeMode.GrowAndShrink;
             tableLayoutPeripherals.ColumnCount = 3;
             tableLayoutPeripherals.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 25F));
@@ -1543,7 +1532,6 @@ namespace GHelper
             // 
             buttonPeripheral3.Activated = false;
             buttonPeripheral3.BackColor = SystemColors.ControlLightLight;
-            buttonPeripheral3.Badge = 0;
             buttonPeripheral3.BorderColor = Color.Transparent;
             buttonPeripheral3.BorderRadius = 5;
             buttonPeripheral3.CausesValidation = false;
@@ -1557,9 +1545,9 @@ namespace GHelper
             buttonPeripheral3.Location = new Point(528, 4);
             buttonPeripheral3.Margin = new Padding(4);
             buttonPeripheral3.Name = "buttonPeripheral3";
-            buttonPeripheral3.Secondary = false;
+            buttonPeripheral3.Secondary = true;
             buttonPeripheral3.Size = new Size(255, 120);
-            buttonPeripheral3.TabIndex = 22;
+            buttonPeripheral3.TabIndex = 2;
             buttonPeripheral3.Text = "Mouse 3";
             buttonPeripheral3.TextImageRelation = TextImageRelation.ImageBeforeText;
             buttonPeripheral3.UseVisualStyleBackColor = false;
@@ -1568,7 +1556,6 @@ namespace GHelper
             // 
             buttonPeripheral2.Activated = false;
             buttonPeripheral2.BackColor = SystemColors.ControlLightLight;
-            buttonPeripheral2.Badge = 0;
             buttonPeripheral2.BorderColor = Color.Transparent;
             buttonPeripheral2.BorderRadius = 5;
             buttonPeripheral2.CausesValidation = false;
@@ -1582,9 +1569,9 @@ namespace GHelper
             buttonPeripheral2.Location = new Point(266, 4);
             buttonPeripheral2.Margin = new Padding(4);
             buttonPeripheral2.Name = "buttonPeripheral2";
-            buttonPeripheral2.Secondary = false;
+            buttonPeripheral2.Secondary = true;
             buttonPeripheral2.Size = new Size(254, 120);
-            buttonPeripheral2.TabIndex = 19;
+            buttonPeripheral2.TabIndex = 1;
             buttonPeripheral2.Text = "Mouse 2";
             buttonPeripheral2.TextImageRelation = TextImageRelation.ImageBeforeText;
             buttonPeripheral2.UseVisualStyleBackColor = false;
@@ -1593,7 +1580,6 @@ namespace GHelper
             // 
             buttonPeripheral1.Activated = false;
             buttonPeripheral1.BackColor = SystemColors.ControlLightLight;
-            buttonPeripheral1.Badge = 0;
             buttonPeripheral1.BorderColor = Color.Transparent;
             buttonPeripheral1.BorderRadius = 5;
             buttonPeripheral1.CausesValidation = false;
@@ -1607,9 +1593,9 @@ namespace GHelper
             buttonPeripheral1.Location = new Point(4, 4);
             buttonPeripheral1.Margin = new Padding(4);
             buttonPeripheral1.Name = "buttonPeripheral1";
-            buttonPeripheral1.Secondary = false;
+            buttonPeripheral1.Secondary = true;
             buttonPeripheral1.Size = new Size(254, 120);
-            buttonPeripheral1.TabIndex = 20;
+            buttonPeripheral1.TabIndex = 0;
             buttonPeripheral1.Text = "Mouse 1";
             buttonPeripheral1.TextImageRelation = TextImageRelation.ImageBeforeText;
             buttonPeripheral1.UseVisualStyleBackColor = false;
@@ -1627,7 +1613,7 @@ namespace GHelper
             panelAlly.Name = "panelAlly";
             panelAlly.Padding = new Padding(20, 20, 20, 0);
             panelAlly.Size = new Size(827, 140);
-            panelAlly.TabIndex = 8;
+            panelAlly.TabIndex = 5;
             panelAlly.TabStop = true;
             panelAlly.Visible = false;
             // 
@@ -1655,7 +1641,6 @@ namespace GHelper
             // 
             buttonController.Activated = false;
             buttonController.BackColor = SystemColors.ControlLight;
-            buttonController.Badge = 0;
             buttonController.BorderColor = Color.Transparent;
             buttonController.BorderRadius = 5;
             buttonController.Dock = DockStyle.Fill;
@@ -1678,7 +1663,6 @@ namespace GHelper
             // 
             buttonBacklight.Activated = false;
             buttonBacklight.BackColor = SystemColors.ControlLightLight;
-            buttonBacklight.Badge = 0;
             buttonBacklight.BorderColor = Color.Transparent;
             buttonBacklight.BorderRadius = 5;
             buttonBacklight.Dock = DockStyle.Fill;
@@ -1701,7 +1685,6 @@ namespace GHelper
             // 
             buttonControllerMode.Activated = false;
             buttonControllerMode.BackColor = SystemColors.ControlLightLight;
-            buttonControllerMode.Badge = 0;
             buttonControllerMode.BorderColor = Color.Transparent;
             buttonControllerMode.BorderRadius = 5;
             buttonControllerMode.Dock = DockStyle.Fill;
@@ -1767,7 +1750,7 @@ namespace GHelper
             panelGamma.Name = "panelGamma";
             panelGamma.Padding = new Padding(20, 11, 20, 11);
             panelGamma.Size = new Size(827, 233);
-            panelGamma.TabIndex = 9;
+            panelGamma.TabIndex = 3;
             panelGamma.Visible = false;
             // 
             // labelVisual
@@ -1779,7 +1762,7 @@ namespace GHelper
             labelVisual.Name = "labelVisual";
             labelVisual.Padding = new Padding(4);
             labelVisual.Size = new Size(800, 52);
-            labelVisual.TabIndex = 42;
+            labelVisual.TabIndex = 3;
             labelVisual.Text = "Visual Modes are not available when HDR is active";
             labelVisual.Visible = false;
             // 
@@ -1804,14 +1787,13 @@ namespace GHelper
             tableVisual.RowStyles.Add(new RowStyle(SizeType.Percent, 100F));
             tableVisual.RowStyles.Add(new RowStyle(SizeType.Absolute, 20F));
             tableVisual.Size = new Size(787, 79);
-            tableVisual.TabIndex = 41;
+            tableVisual.TabIndex = 2;
             tableVisual.Visible = false;
             // 
             // buttonInstallColor
             // 
             buttonInstallColor.Activated = false;
             buttonInstallColor.BackColor = SystemColors.ControlLight;
-            buttonInstallColor.Badge = 0;
             buttonInstallColor.BorderColor = Color.Transparent;
             buttonInstallColor.BorderRadius = 2;
             buttonInstallColor.Dock = DockStyle.Top;
@@ -1824,7 +1806,7 @@ namespace GHelper
             buttonInstallColor.Name = "buttonInstallColor";
             buttonInstallColor.Secondary = true;
             buttonInstallColor.Size = new Size(252, 51);
-            buttonInstallColor.TabIndex = 38;
+            buttonInstallColor.TabIndex = 1;
             buttonInstallColor.Text = "Install Colors";
             buttonInstallColor.TextImageRelation = TextImageRelation.ImageBeforeText;
             buttonInstallColor.UseVisualStyleBackColor = false;
@@ -1838,12 +1820,11 @@ namespace GHelper
             comboVisual.FlatStyle = FlatStyle.Flat;
             comboVisual.Font = new Font("Segoe UI", 9F);
             comboVisual.FormattingEnabled = true;
-            comboVisual.ItemHeight = 32;
             comboVisual.Location = new Point(10, 8);
             comboVisual.Margin = new Padding(7, 8, 7, 4);
             comboVisual.Name = "comboVisual";
             comboVisual.Size = new Size(246, 40);
-            comboVisual.TabIndex = 14;
+            comboVisual.TabIndex = 0;
             comboVisual.Visible = false;
             // 
             // comboColorTemp
@@ -1854,12 +1835,11 @@ namespace GHelper
             comboColorTemp.FlatStyle = FlatStyle.Flat;
             comboColorTemp.Font = new Font("Segoe UI", 9F);
             comboColorTemp.FormattingEnabled = true;
-            comboColorTemp.ItemHeight = 32;
             comboColorTemp.Location = new Point(530, 8);
             comboColorTemp.Margin = new Padding(7, 8, 7, 4);
             comboColorTemp.Name = "comboColorTemp";
             comboColorTemp.Size = new Size(247, 40);
-            comboColorTemp.TabIndex = 15;
+            comboColorTemp.TabIndex = 2;
             comboColorTemp.Visible = false;
             // 
             // comboGamut
@@ -1870,12 +1850,11 @@ namespace GHelper
             comboGamut.FlatStyle = FlatStyle.Flat;
             comboGamut.Font = new Font("Segoe UI", 9F);
             comboGamut.FormattingEnabled = true;
-            comboGamut.ItemHeight = 32;
             comboGamut.Location = new Point(10, 67);
             comboGamut.Margin = new Padding(7, 8, 7, 4);
             comboGamut.Name = "comboGamut";
             comboGamut.Size = new Size(246, 40);
-            comboGamut.TabIndex = 13;
+            comboGamut.TabIndex = 3;
             comboGamut.Visible = false;
             // 
             // sliderGamma
@@ -1888,7 +1867,7 @@ namespace GHelper
             sliderGamma.Name = "sliderGamma";
             sliderGamma.Size = new Size(787, 40);
             sliderGamma.Step = 5;
-            sliderGamma.TabIndex = 20;
+            sliderGamma.TabIndex = 1;
             sliderGamma.Text = "sliderGamma";
             sliderGamma.Value = 100;
             sliderGamma.Visible = false;
@@ -1903,7 +1882,7 @@ namespace GHelper
             panelGammaTitle.Margin = new Padding(4);
             panelGammaTitle.Name = "panelGammaTitle";
             panelGammaTitle.Size = new Size(787, 40);
-            panelGammaTitle.TabIndex = 40;
+            panelGammaTitle.TabIndex = 0;
             // 
             // labelGamma
             // 
@@ -1941,14 +1920,83 @@ namespace GHelper
             // 
             panelVersion.AutoSize = true;
             panelVersion.AutoSizeMode = AutoSizeMode.GrowAndShrink;
+            panelVersion.Controls.Add(buttonEnergySaver);
+            panelVersion.Controls.Add(buttonAmdOled);
+            panelVersion.Controls.Add(buttonArmoury);
             panelVersion.Controls.Add(labelVersion);
             panelVersion.Dock = DockStyle.Top;
             panelVersion.Location = new Point(11, 1837);
             panelVersion.MinimumSize = new Size(0, 50);
             panelVersion.Name = "panelVersion";
-            panelVersion.Padding = new Padding(20, 5, 20, 5);
+            panelVersion.Padding = new Padding(20, 5, 24, 5);
             panelVersion.Size = new Size(827, 50);
             panelVersion.TabIndex = 10;
+            // 
+            // buttonEnergySaver
+            // 
+            buttonEnergySaver.Activated = false;
+            buttonEnergySaver.BackColor = SystemColors.ControlLight;
+            buttonEnergySaver.BorderColor = Color.Transparent;
+            buttonEnergySaver.BorderRadius = 2;
+            buttonEnergySaver.Dock = DockStyle.Right;
+            buttonEnergySaver.FlatAppearance.BorderSize = 0;
+            buttonEnergySaver.FlatStyle = FlatStyle.Flat;
+            buttonEnergySaver.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
+            buttonEnergySaver.ForeColor = SystemColors.ControlDark;
+            buttonEnergySaver.ImageAlign = ContentAlignment.MiddleLeft;
+            buttonEnergySaver.Location = new Point(640, 5);
+            buttonEnergySaver.Margin = new Padding(0);
+            buttonEnergySaver.Name = "buttonEnergySaver";
+            buttonEnergySaver.Secondary = true;
+            buttonEnergySaver.Size = new Size(163, 40);
+            buttonEnergySaver.TabIndex = 39;
+            buttonEnergySaver.Text = "Energy Saver";
+            buttonEnergySaver.UseVisualStyleBackColor = false;
+            buttonEnergySaver.Visible = false;
+            // 
+            // buttonAmdOled
+            // 
+            buttonAmdOled.Activated = false;
+            buttonAmdOled.BackColor = SystemColors.ControlLight;
+            buttonAmdOled.BorderColor = Color.Transparent;
+            buttonAmdOled.BorderRadius = 2;
+            buttonAmdOled.Dock = DockStyle.Right;
+            buttonAmdOled.FlatAppearance.BorderSize = 0;
+            buttonAmdOled.FlatStyle = FlatStyle.Flat;
+            buttonAmdOled.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
+            buttonAmdOled.ForeColor = SystemColors.ControlDark;
+            buttonAmdOled.ImageAlign = ContentAlignment.MiddleLeft;
+            buttonAmdOled.Location = new Point(640, 5);
+            buttonAmdOled.Margin = new Padding(0);
+            buttonAmdOled.Name = "buttonAmdOled";
+            buttonAmdOled.Secondary = true;
+            buttonAmdOled.Size = new Size(180, 40);
+            buttonAmdOled.TabIndex = 39;
+            buttonAmdOled.Text = "AMD OledSaver";
+            buttonAmdOled.UseVisualStyleBackColor = false;
+            buttonAmdOled.Visible = false;
+            // 
+            // buttonArmoury
+            // 
+            buttonArmoury.Activated = false;
+            buttonArmoury.BackColor = SystemColors.ControlLight;
+            buttonArmoury.BorderColor = Color.Transparent;
+            buttonArmoury.BorderRadius = 2;
+            buttonArmoury.Dock = DockStyle.Right;
+            buttonArmoury.FlatAppearance.BorderSize = 0;
+            buttonArmoury.FlatStyle = FlatStyle.Flat;
+            buttonArmoury.Font = new Font("Segoe UI", 7.125F, FontStyle.Bold);
+            buttonArmoury.ForeColor = SystemColors.ControlDark;
+            buttonArmoury.ImageAlign = ContentAlignment.MiddleLeft;
+            buttonArmoury.Location = new Point(640, 5);
+            buttonArmoury.Margin = new Padding(0);
+            buttonArmoury.Name = "buttonArmoury";
+            buttonArmoury.Secondary = true;
+            buttonArmoury.Size = new Size(180, 40);
+            buttonArmoury.TabIndex = 40;
+            buttonArmoury.Text = "ArmouryCrate";
+            buttonArmoury.UseVisualStyleBackColor = false;
+            buttonArmoury.Visible = false;            
             // 
             // labelVersion
             // 
@@ -1965,6 +2013,27 @@ namespace GHelper
             labelVersion.Text = "v.0";
             labelVersion.TextAlign = ContentAlignment.MiddleLeft;
             // 
+            // buttonHDRControl
+            // 
+            buttonHDRControl.Activated = false;
+            buttonHDRControl.BackColor = SystemColors.ControlLightLight;
+            buttonHDRControl.BorderColor = Color.Transparent;
+            buttonHDRControl.BorderRadius = 5;
+            buttonHDRControl.CausesValidation = false;
+            buttonHDRControl.Dock = DockStyle.Fill;
+            buttonHDRControl.FlatAppearance.BorderSize = 0;
+            buttonHDRControl.FlatStyle = FlatStyle.Flat;
+            buttonHDRControl.ForeColor = SystemColors.ControlText;
+            buttonHDRControl.Location = new Point(200, 84);
+            buttonHDRControl.Margin = new Padding(4);
+            buttonHDRControl.Name = "buttonHDRControl";
+            buttonHDRControl.Secondary = false;
+            buttonHDRControl.Size = new Size(188, 12);
+            buttonHDRControl.TabIndex = 14;
+            buttonHDRControl.Text = "HDR Color Control";
+            buttonHDRControl.UseVisualStyleBackColor = false;
+            buttonHDRControl.Visible = false;
+            // 
             // SettingsForm
             // 
             AutoScaleDimensions = new SizeF(192F, 192F);
@@ -1978,6 +2047,7 @@ namespace GHelper
             Controls.Add(panelBattery);
             Controls.Add(panelPeripherals);
             Controls.Add(panelKeyboard);
+            Controls.Add(panelRearLight);
             Controls.Add(panelAlly);
             Controls.Add(panelMatrix);
             Controls.Add(panelGamma);
@@ -1991,13 +2061,11 @@ namespace GHelper
             MinimumSize = new Size(821, 71);
             Name = "SettingsForm";
             Padding = new Padding(11);
-            ShowIcon = false;
+            ShowIcon = true;
             StartPosition = FormStartPosition.CenterScreen;
-            Text = "G-Helper";
+            Text = "M-Helper";
             panelMatrix.ResumeLayout(false);
             panelMatrix.PerformLayout();
-            panelMatrixAuto.ResumeLayout(false);
-            panelMatrixAuto.PerformLayout();
             tableLayoutMatrix.ResumeLayout(false);
             tableLayoutMatrix.PerformLayout();
             panelMatrixTitle.ResumeLayout(false);
@@ -2032,13 +2100,16 @@ namespace GHelper
             panelKeyboard.PerformLayout();
             tableLayoutKeyboard.ResumeLayout(false);
             tableLayoutKeyboard.PerformLayout();
-            panelColor.ResumeLayout(false);
-            panelColor.PerformLayout();
-            ((System.ComponentModel.ISupportInitialize)pictureColor2).EndInit();
-            ((System.ComponentModel.ISupportInitialize)pictureColor).EndInit();
             panelKeyboardTitle.ResumeLayout(false);
             panelKeyboardTitle.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)pictureKeyboard).EndInit();
+            panelRearLight.ResumeLayout(false);
+            panelRearLight.PerformLayout();
+            tableLayoutRearLight.ResumeLayout(false);
+            tableLayoutRearLight.PerformLayout();
+            panelRearLightTitle.ResumeLayout(false);
+            panelRearLightTitle.PerformLayout();
+            ((System.ComponentModel.ISupportInitialize)pictureRearLight).EndInit();
             panelStartup.ResumeLayout(false);
             panelStartup.PerformLayout();
             panelPeripherals.ResumeLayout(false);
@@ -2087,21 +2158,18 @@ namespace GHelper
         private RComboBox comboMatrix;
         private TableLayoutPanel tableLayoutKeyboard;
         private RComboBox comboKeyboard;
-        private Panel panelColor;
-        private PictureBox pictureColor2;
-        private PictureBox pictureColor;
-        private CheckBox checkMatrix;
         private RButton button120Hz;
         private RButton buttonOptimized;
         private Label labelTipGPU;
         private Label labelTipScreen;
         private RButton buttonMiniled;
         private RButton buttonMatrix;
-        private RButton buttonKeyboardColor;
+        private RColorButton buttonKeyboardColor;
         private RButton buttonFans;
         private Slider sliderBattery;
         private Panel panelGPUTitle;
         private PictureBox pictureGPU;
+        private ToolTip toolTip;
         private Label labelGPU;
         private Label labelGPUFan;
         private Panel panelCPUTitle;
@@ -2134,6 +2202,7 @@ namespace GHelper
         private RButton buttonUpdates;
         private Label labelCharge;
         private RButton buttonFnLock;
+        private RButton buttonOverlay;
         private RButton buttonBatteryFull;
         private Panel panelAlly;
         private TableLayoutPanel tableLayoutAlly;
@@ -2144,17 +2213,14 @@ namespace GHelper
         private RButton buttonBacklight;
         private TableLayoutPanel tableAMD;
         private RButton buttonFPS;
+        private RButton buttonOverlayAlly;
         private RButton buttonController;
-        private RButton buttonOverlay;
-        private RComboBox comboInterval;
         private Panel panelGamma;
         private Slider sliderGamma;
         private Panel panelGammaTitle;
         private Label labelGamma;
         private PictureBox pictureGamma;
         private Label labelGammaTitle;
-        private CheckBox checkMatrixLid;
-        private Panel panelMatrixAuto;
         private TableLayoutPanel tableVisual;
         private RComboBox comboVisual;
         private RComboBox comboGamut;
@@ -2166,6 +2232,16 @@ namespace GHelper
         private Label labelBacklight;
         private Panel panelVersion;
         private Label labelVersion;
-        private RButton buttonDonate;
+        private RButton buttonEnergySaver;
+        private RButton buttonAmdOled;
+        private RButton buttonArmoury;
+        private RButton buttonHDRControl;
+        private Panel panelRearLight;
+        private TableLayoutPanel tableLayoutRearLight;
+        private RColorButton buttonRearColor;
+        private RComboBox comboRearLight;
+        private Panel panelRearLightTitle;
+        private PictureBox pictureRearLight;
+        private Label labelRearLight;
     }
 }

@@ -9,6 +9,8 @@ using GHelper.Helpers;
 using GHelper.Input;
 using GHelper.Mode;
 using GHelper.Peripherals;
+using GHelper.Peripherals.Headset;
+using GHelper.Peripherals.Keyboard;
 using GHelper.Peripherals.Mouse;
 using GHelper.Properties;
 using GHelper.UI;
@@ -21,29 +23,37 @@ namespace GHelper
     public partial class SettingsForm : RForm
     {
         ContextMenuStrip contextMenuStrip = new CustomContextMenu();
-        ToolStripMenuItem menuSilent, menuBalanced, menuTurbo, menuEco, menuStandard, menuUltimate, menuOptimized;
+        ToolStripMenuItem menuEco, menuStandard, menuUltimate, menuOptimized;
 
         public GPUModeControl gpuControl;
         public AllyControl allyControl;
         AutoUpdateControl updateControl;
 
         AsusMouseSettings? mouseSettings;
+        AsusKeyboardSettings? keyboardSettings;
+        AsusHeadsetSettings? headsetSettings;
 
         public AniMatrixControl matrixControl;
 
         public static System.Timers.Timer sensorTimer = default!;
+        private static readonly bool sensorsAlways = AppConfig.Is("sensors_always");
+        private readonly System.Windows.Forms.Timer batteryTimer = new() { Interval = 200 };
 
         public Matrix? matrixForm;
+        public Slash? slashForm;
         public Fans? fansForm;
         public Extra? extraForm;
+        public AuraKeys? auraKeysForm;
         public Updates? updatesForm;
         public Handheld? handheldForm;
+        public OverlayConfig? overlayForm;
 
         static long lastRefresh;
         static long lastBatteryRefresh;
         static long lastLostFocus;
 
         bool isGpuSection = true;
+        bool isMuxGpu = true;
 
         bool batteryMouseOver = false;
         bool batteryFullMouseOver = false;
@@ -54,6 +64,7 @@ namespace GHelper
         {
 
             InitializeComponent();
+            Icon = Properties.Resources.standard; // taskbar icon
             InitTheme(true);
 
             gpuControl = new GPUModeControl(this);
@@ -81,18 +92,16 @@ namespace GHelper
             labelPerf.Text = Properties.Strings.PerformanceMode;
             labelGPU.Text = Properties.Strings.GPUMode;
             labelSreen.Text = Properties.Strings.LaptopScreen;
-            labelKeyboard.Text = Properties.Strings.LaptopKeyboard;
+            UpdateKeyboardLabel();
             labelMatrix.Text = Properties.Strings.AnimeMatrix;
+            labelRearLight.Text = Properties.Strings.RearLight;
             labelBatteryTitle.Text = Properties.Strings.BatteryChargeLimit;
 
-            checkMatrix.Text = Properties.Strings.TurnOffOnBattery;
-            checkMatrixLid.Text = Properties.Strings.DisableOnLidClose;
             checkStartup.Text = Properties.Strings.RunOnStartup;
 
-            buttonMatrix.Text = Properties.Strings.PictureGif;
+            buttonMatrix.Text = "Matrix";
             buttonQuit.Text = Properties.Strings.Quit;
             buttonUpdates.Text = Properties.Strings.Updates;
-            buttonDonate.Text = Properties.Strings.Donate;
 
             buttonController.Text = Properties.Strings.Controller;
             labelAlly.Text = Properties.Strings.AllyController;
@@ -143,6 +152,18 @@ namespace GHelper
             buttonScreenAuto.BorderColor = colorGray;
             buttonMiniled.BorderColor = colorTurbo;
 
+            buttonEnergySaver.BackColor = colorEco;
+            buttonEnergySaver.ForeColor = SystemColors.ControlLightLight;
+            buttonEnergySaver.Click += ButtonEnergySaver_Click;
+
+            buttonAmdOled.BackColor = colorTurbo;
+            buttonAmdOled.ForeColor = SystemColors.ControlLightLight;
+            buttonAmdOled.Click += ButtonAmdOled_Click;
+
+            buttonArmoury.BackColor = colorTurbo;
+            buttonArmoury.ForeColor = SystemColors.ControlLightLight;
+            buttonArmoury.Click += ButtonArmoury_Click;
+
             buttonSilent.Click += ButtonSilent_Click;
             buttonBalanced.Click += ButtonBalanced_Click;
             buttonTurbo.Click += ButtonTurbo_Click;
@@ -152,6 +173,7 @@ namespace GHelper
             buttonUltimate.Click += ButtonUltimate_Click;
             buttonOptimized.Click += ButtonOptimized_Click;
             buttonStopGPU.Click += ButtonStopGPU_Click;
+            pictureGPU.Click += PictureGPU_Click;
 
             VisibleChanged += SettingsForm_VisibleChanged;
 
@@ -160,28 +182,25 @@ namespace GHelper
             buttonScreenAuto.Click += ButtonScreenAuto_Click;
             buttonMiniled.Click += ButtonMiniled_Click;
             buttonFHD.Click += ButtonFHD_Click;
+            buttonHDRControl.Click += ButtonHDRControl_Click;
 
             buttonQuit.Click += ButtonQuit_Click;
 
             buttonKeyboardColor.Click += ButtonKeyboardColor_Click;
+            buttonKeyboardColor.Swatch2Click += ButtonKeyboardColor2_Click;
 
             buttonFans.Click += ButtonFans_Click;
             buttonKeyboard.Click += ButtonKeyboard_Click;
             buttonController.Click += ButtonHandheld_Click;
-
-            pictureColor.Click += PictureColor_Click;
-            pictureColor2.Click += PictureColor2_Click;
 
             labelCPUFan.Click += LabelCPUFan_Click;
             labelGPUFan.Click += LabelCPUFan_Click;
 
             comboMatrix.DropDownStyle = ComboBoxStyle.DropDownList;
             comboMatrixRunning.DropDownStyle = ComboBoxStyle.DropDownList;
-            comboInterval.DropDownStyle = ComboBoxStyle.DropDownList;
 
             comboMatrix.DropDownClosed += ComboMatrix_SelectedValueChanged;
             comboMatrixRunning.DropDownClosed += ComboMatrixRunning_SelectedValueChanged;
-            comboInterval.DropDownClosed += ComboInterval_DropDownClosed;
 
             buttonMatrix.Click += ButtonMatrix_Click;
 
@@ -225,12 +244,12 @@ namespace GHelper
             sliderBattery.MouseUp += SliderBattery_MouseUp;
             sliderBattery.KeyUp += SliderBattery_KeyUp;
             sliderBattery.ValueChanged += SliderBattery_ValueChanged;
-
-            Program.trayIcon.MouseMove += TrayIcon_MouseMove;
+            batteryTimer.Tick += (_, _) => { batteryTimer.Stop(); BatteryControl.SetBatteryChargeLimit(sliderBattery.Value); };
+            if (AppConfig.IsChargeLimit6080()) sliderBattery.supportedValues = new() { 60, 65, 70, 75, 80, 100 };
 
             sensorTimer = new System.Timers.Timer(AppConfig.Get("sensor_timer", 1000));
             sensorTimer.Elapsed += OnTimedEvent;
-            sensorTimer.Enabled = true;
+            sensorTimer.Enabled = sensorsAlways;
 
             labelCharge.MouseEnter += PanelBattery_MouseEnter;
             labelCharge.MouseLeave += PanelBattery_MouseLeave;
@@ -253,16 +272,24 @@ namespace GHelper
 
             buttonFPS.Click += ButtonFPS_Click;
             buttonOverlay.Click += ButtonOverlay_Click;
+            buttonOverlay.MouseUp += (s, e) => { if (e.Button == MouseButtons.Right) ToggleOverlay(); };
+            buttonOverlay.Text = Properties.Strings.Overlay;
+            buttonOverlayAlly.Click += ButtonOverlay_Click;
+            buttonOverlayAlly.BorderColor = colorStandard;
+            VisualiseOverlay();
+            buttonKeyboard.SizeChanged += (s, e) => AlignFnLock();
+            AlignFnLock();
+
+            if (AppConfig.IsAlly()) tableScreen.ColumnCount = 3;
 
             buttonAutoTDP.Click += ButtonAutoTDP_Click;
             buttonAutoTDP.BorderColor = colorTurbo;
 
-            Text = "G-Helper " + (ProcessHelper.IsUserAdministrator() ? "—" : "-") + " " + AppConfig.GetModelShort();
+            Text = "M-Helper " + (ProcessHelper.IsUserAdministrator() ? "—" : "-") + " " + AppConfig.GetModelShort();
             TopMost = AppConfig.Is("topmost");
 
             //This will auto position the window again when it resizes. Might mess with position if people drag the window somewhere else.
             this.Resize += SettingsForm_Resize;
-            SetContextMenu();
 
             VisualiseFnLock();
             buttonFnLock.Click += ButtonFnLock_Click;
@@ -270,15 +297,6 @@ namespace GHelper
             labelVisual.Click += LabelVisual_Click;
             labelCharge.Click += LabelCharge_Click;
 
-            buttonDonate.Click += ButtonDonate_Click;
-
-            int click = AppConfig.Get("donate_click");
-            int startCount = AppConfig.Get("start_count");
-            if (startCount >= ((click < 10) ? 10 : click + 50))
-            {
-                buttonDonate.BorderColor = colorTurbo;
-                buttonDonate.Badge = Math.Clamp((startCount - click) / 50, 1, 9);
-            }
 
             labelBacklight.ForeColor = colorStandard;
             labelBacklight.Click += LabelBacklight_Click;
@@ -287,27 +305,42 @@ namespace GHelper
             InitVisual();
         }
 
+        private void ButtonArmoury_Click(object? sender, EventArgs e)
+        {
+            var dialogResult = ShowMessage("Armoury Crate is active, download official uninstaller app?", "Armoury Crate", MessageBoxButtons.YesNo);
+            if (dialogResult == DialogResult.Yes) AsusService.RunArmouryUninstaller();
+        }
+
+
+        private void ButtonAmdOled_Click(object? sender, EventArgs e)
+        {
+            if (VisualControl.DisableOledPowerOptimization()) VisualiseAmdOled(false);
+        }
+
         private void LabelBattery_Click(object? sender, EventArgs e)
         {
             HardwareControl.chargeWatt = !HardwareControl.chargeWatt;
             RefreshSensors(true);
         }
 
-        private void ButtonDonate_Click(object? sender, EventArgs e)
+        private void ButtonEnergySaver_Click(object? sender, EventArgs e)
         {
-            AppConfig.Set("donate_click", AppConfig.Get("start_count"));
-            buttonDonate.Badge = 0;
-            Process.Start(new ProcessStartInfo("https://g-helper.com/support") { UseShellExecute = true });
+            PowerNative.SetEnergySaver(false);
         }
 
         private void LabelBacklight_Click(object? sender, EventArgs e)
         {
-            if (DynamicLightingHelper.IsEnabled()) DynamicLightingHelper.OpenSettings();
+            if (AppConfig.IsDynamicLighting() && DynamicLightingHelper.IsEnabled()) DynamicLightingHelper.OpenSettings();
         }
 
         private void ButtonFHD_Click(object? sender, EventArgs e)
         {
             ScreenControl.ToogleFHD();
+        }
+
+        private void ButtonHDRControl_Click(object? sender, EventArgs e)
+        {
+            ScreenControl.ToogleHDRControl();
         }
 
         private void SliderBattery_ValueChanged(object? sender, EventArgs e)
@@ -317,12 +350,14 @@ namespace GHelper
 
         private void SliderBattery_KeyUp(object? sender, KeyEventArgs e)
         {
-            BatteryControl.SetBatteryChargeLimit(sliderBattery.Value);
+            batteryTimer.Stop();
+            batteryTimer.Start();
         }
 
         private void SliderBattery_MouseUp(object? sender, MouseEventArgs e)
         {
-            BatteryControl.SetBatteryChargeLimit(sliderBattery.Value);
+            batteryTimer.Stop();
+            batteryTimer.Start();
         }
 
         private void ButtonAutoTDP_Click(object? sender, EventArgs e)
@@ -392,6 +427,10 @@ namespace GHelper
             panelGamma.Visible = true;
             tableVisual.Visible = true;
 
+            comboVisual.SelectedValueChanged -= ComboVisual_SelectedValueChanged;
+            comboColorTemp.SelectedValueChanged -= ComboVisual_SelectedValueChanged;
+            comboGamut.SelectedValueChanged -= ComboGamut_SelectedValueChanged;
+
             var visualValue = (SplendidCommand)AppConfig.Get("visual", (int)VisualControl.GetDefaultVisualMode());
             var colorTempValue = AppConfig.Get("color_temp", VisualControl.DefaultColorTemp);
 
@@ -429,15 +468,25 @@ namespace GHelper
 
         }
 
-        public void CycleVisualMode()
+        public void CycleVisualMode(int delta)
         {
 
             if (comboVisual.Items.Count < 1) return;
 
-            if (comboVisual.SelectedIndex < comboVisual.Items.Count - 1)
-                comboVisual.SelectedIndex += 1;
+            if (delta > 0)
+            {
+                if (comboVisual.SelectedIndex < comboVisual.Items.Count - 1)
+                    comboVisual.SelectedIndex += 1;
+                else
+                    comboVisual.SelectedIndex = 0;
+            }
             else
-                comboVisual.SelectedIndex = 0;
+            {
+                if (comboVisual.SelectedIndex > 0)
+                    comboVisual.SelectedIndex -= 1;
+                else
+                    comboVisual.SelectedIndex = comboVisual.Items.Count - 1;
+            }
 
             Program.toast.RunToast(comboVisual.GetItemText(comboVisual.SelectedItem), ToastIcon.BrightnessUp);
         }
@@ -461,13 +510,23 @@ namespace GHelper
 
         public void VisualiseBrightness()
         {
-            Invoke(delegate
-            {
-                sliderGammaIgnore = true;
-                sliderGamma.Value = VisualControl.GetBrightness();
-                labelGamma.Text = sliderGamma.Value + "%";
-                sliderGammaIgnore = false;
-            });
+            if (InvokeRequired) { Invoke(VisualiseBrightness); return; }
+            sliderGammaIgnore = true;
+            sliderGamma.Value = VisualControl.GetBrightness();
+            labelGamma.Text = sliderGamma.Value + "%";
+            sliderGammaIgnore = false;
+        }
+
+        public void VisualiseAmdOled(bool status = false)
+        {
+            if (InvokeRequired) { Invoke(() => VisualiseAmdOled(status)); return; }
+            buttonAmdOled.Visible = status;
+        }
+
+        public void VisualiseArmoury(bool status = false)
+        {
+            if (InvokeRequired) { Invoke(() => VisualiseArmoury(status)); return; }
+            buttonArmoury.Visible = status;
         }
 
         public void VisualiseDisabled()
@@ -477,10 +536,8 @@ namespace GHelper
 
         public void VisualiseGamut()
         {
-            Invoke(delegate
-            {
-                if (comboGamut.Items.Count > 0) comboGamut.SelectedIndex = 0;
-            });
+            if (InvokeRequired) { Invoke(VisualiseGamut); return; }
+            if (comboGamut.Items.Count > 0) comboGamut.SelectedIndex = 0;
         }
 
         private void SliderGamma_ValueChanged(object? sender, EventArgs e)
@@ -491,7 +548,16 @@ namespace GHelper
 
         private void ButtonOverlay_Click(object? sender, EventArgs e)
         {
-            KeyboardHook.KeyKeyKeyPress(Keys.LControlKey, Keys.LShiftKey, Keys.O);
+            if (overlayForm == null || overlayForm.Text == "")
+            {
+                overlayForm = new OverlayConfig();
+                AddOwnedForm(overlayForm);
+            }
+
+            if (overlayForm.Visible)
+                overlayForm.Close();
+            else
+                overlayForm.Show();
         }
 
         private void ButtonHandheld_Click(object? sender, EventArgs e)
@@ -531,10 +597,14 @@ namespace GHelper
         public void VisualiseAlly(bool visible = false)
         {
             if (!visible) return;
+            if (InvokeRequired) { Invoke(() => VisualiseAlly(visible)); return; }
 
             panelAlly.Visible = true;
             panelKeyboardTitle.Visible = false;
             panelKeyboard.Padding = new Padding(panelKeyboard.Padding.Left, 0, panelKeyboard.Padding.Right, panelKeyboard.Padding.Bottom);
+
+            buttonOverlayAlly.Text = Properties.Strings.Overlay;
+            buttonOverlayAlly.Activated = AppConfig.IsOverlay();
 
             tableAMD.Visible = true;
         }
@@ -560,11 +630,13 @@ namespace GHelper
 
         public void VisualiseBacklight(int backlight)
         {
+            if (InvokeRequired) { Invoke(() => VisualiseBacklight(backlight)); return; }
             buttonBacklight.Text = Math.Round((double)backlight * 33.33).ToString() + "%";
         }
 
         public void VisualiseFPSLimit(int limit)
         {
+            if (InvokeRequired) { Invoke(() => VisualiseFPSLimit(limit)); return; }
             buttonFPS.Text = "FPS Limit " + ((limit > 0 && limit <= 120) ? limit : "OFF");
         }
 
@@ -598,8 +670,15 @@ namespace GHelper
 
         private void SettingsForm_Resize(object? sender, EventArgs e)
         {
-            Left = Screen.FromControl(this).WorkingArea.Width - 10 - Width;
-            Top = Screen.FromControl(this).WorkingArea.Height - 10 - Height;
+            if (WindowState != FormWindowState.Normal)
+            {
+                WindowState = FormWindowState.Normal;
+                return;
+            }
+
+            var screen = Screen.FromControl(this);
+            Left = screen.WorkingArea.Right - 10 - Width;
+            Top = Program.IsTaskbarTop() ? screen.WorkingArea.Top + 10 : screen.WorkingArea.Bottom - 10 - Height;
         }
 
         private void PanelBattery_MouseEnter(object? sender, EventArgs e)
@@ -614,16 +693,16 @@ namespace GHelper
             RefreshSensors(true);
         }
 
-        private void ShowBatteryWear()
+        private async void ShowBatteryWear()
         {
             //Refresh again only after 15 Minutes since the last refresh
             if (lastBatteryRefresh == 0 || Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastBatteryRefresh) > 15 * 60_000)
             {
                 lastBatteryRefresh = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                HardwareControl.RefreshBatteryHealth();
+                await Task.Run(HardwareControl.RefreshBatteryHealth);
             }
 
-            if (HardwareControl.batteryHealth != -1)
+            if (batteryMouseOver && HardwareControl.batteryHealth != -1)
             {
                 labelCharge.Text = Properties.Strings.BatteryHealth + ": " + Math.Round(HardwareControl.batteryHealth, 1) + "%";
             }
@@ -631,12 +710,9 @@ namespace GHelper
 
         private void SettingsForm_VisibleChanged(object? sender, EventArgs e)
         {
-            sensorTimer.Enabled = this.Visible;
+            sensorTimer.Enabled = this.Visible || sensorsAlways;
             if (this.Visible)
             {
-                ScreenControl.InitScreen();
-                VisualizeXGM();
-
                 Task.Run((Action)RefreshPeripheralsBattery);
                 updateControl.CheckForUpdates();
             }
@@ -674,6 +750,22 @@ namespace GHelper
         protected override void WndProc(ref Message m)
         {
 
+            if (m.Msg == NativeMethods.WM_POWERBROADCAST && m.WParam == (IntPtr)NativeMethods.PBT_APMSUSPEND)
+            {
+                Logger.WriteLine("System Suspend");
+                GPUModeControl.suspended = true;
+                Program.modeControl.SleepReset();
+                m.Result = (IntPtr)1;
+            }
+
+            if (m.Msg == NativeMethods.WM_POWERBROADCAST && m.WParam == (IntPtr)NativeMethods.PBT_APMRESUMEAUTOMATIC)
+            {
+                Logger.WriteLine("System Resume");
+                GPUModeControl.suspended = false;
+                BatteryControl.AutoBattery();
+                m.Result = (IntPtr)1;
+            }
+
             if (m.Msg == NativeMethods.WM_POWERBROADCAST && m.WParam == (IntPtr)NativeMethods.PBT_POWERSETTINGCHANGE)
             {
                 var settings = (NativeMethods.POWERBROADCAST_SETTING)m.GetLParam(typeof(NativeMethods.POWERBROADCAST_SETTING));
@@ -683,18 +775,25 @@ namespace GHelper
                     {
                         case 0:
                             Logger.WriteLine("Lid Closed");
+                            BatteryControl.AutoBattery();
                             InputDispatcher.lidClose = AniMatrixControl.lidClose = true;
                             Aura.ApplyBrightness(0, "Lid");
                             matrixControl.SetLidMode();
                             break;
                         case 1:
                             Logger.WriteLine("Lid Open");
+                            InputDispatcher.InitFNLock();
                             InputDispatcher.lidClose = AniMatrixControl.lidClose = false;
                             Aura.ApplyBrightness(InputDispatcher.GetBacklight(), "Lid");
                             matrixControl.SetLidMode();
                             break;
                     }
 
+                }
+                else if (settings.PowerSetting == NativeMethods.PowerSettingGuid.EnergySaverStatus)
+                {
+                    Logger.WriteLine("Battery Saver: " + settings.Data);
+                    buttonEnergySaver.Visible = settings.Data != 0;
                 }
                 else
                 {
@@ -703,10 +802,17 @@ namespace GHelper
                         case 0:
                             Logger.WriteLine("Monitor Power Off");
                             Aura.SleepBrightness();
+                            XGM.NotifyShutdown();
+                            Program.hardwareOverlay?.SuspendForDisplayOff();
                             break;
                         case 1:
                             Logger.WriteLine("Monitor Power On");
+                            GPUModeControl.suspended = false;
+                            Thread.Sleep(1000);
                             if (!Program.SetAutoModes(wakeup: true)) BatteryControl.AutoBattery();
+                            Task.Delay(2000).ContinueWith(_ => InputDispatcher.InitFNLock());
+                            PeripheralsProvider.RestoreKeyboardLighting();
+                            Program.hardwareOverlay?.ResumeForDisplayOn();
                             break;
                         case 2:
                             Logger.WriteLine("Monitor Dimmed");
@@ -714,6 +820,12 @@ namespace GHelper
                     }
                 }
                 m.Result = (IntPtr)1;
+            }
+
+            if (m.Msg == Program.WM_TASKBARCREATED)
+            {
+                Logger.WriteLine("Taskbar created, re-creating tray icon");
+                if (Program.trayIcon is not null) Program.trayIcon.Visible = true;
             }
 
             try
@@ -728,34 +840,32 @@ namespace GHelper
 
         public void SetContextMenu()
         {
+            var currentMode = Modes.GetCurrent();
 
-            var mode = Modes.GetCurrent();
-
+            foreach (ToolStripItem item in contextMenuStrip.Items.Cast<ToolStripItem>().ToList())
+            {
+                if (item is ToolStripMenuItem menuItem) menuItem.Dispose();
+            }
             contextMenuStrip.Items.Clear();
-            Padding padding = new Padding(15, 5, 5, 5);
+            contextMenuStrip.ShowCheckMargin = true;
+            contextMenuStrip.ImageScalingSize = new Size(16, 16);
+            contextMenuStrip.ShowImageMargin = false;
+            Padding padding = new Padding(5, 5, 5, 5);
 
             var title = new ToolStripMenuItem(Properties.Strings.PerformanceMode);
             title.Margin = padding;
             title.Enabled = false;
             contextMenuStrip.Items.Add(title);
 
-            menuSilent = new ToolStripMenuItem(Properties.Strings.Silent);
-            menuSilent.Click += ButtonSilent_Click;
-            menuSilent.Margin = padding;
-            menuSilent.Checked = (mode == AsusACPI.PerformanceSilent);
-            contextMenuStrip.Items.Add(menuSilent);
-
-            menuBalanced = new ToolStripMenuItem(Properties.Strings.Balanced);
-            menuBalanced.Click += ButtonBalanced_Click;
-            menuBalanced.Margin = padding;
-            menuBalanced.Checked = (mode == AsusACPI.PerformanceBalanced);
-            contextMenuStrip.Items.Add(menuBalanced);
-
-            menuTurbo = new ToolStripMenuItem(Properties.Strings.Turbo);
-            menuTurbo.Click += ButtonTurbo_Click;
-            menuTurbo.Margin = padding;
-            menuTurbo.Checked = (mode == AsusACPI.PerformanceTurbo);
-            contextMenuStrip.Items.Add(menuTurbo);
+            foreach (var mode in Modes.GetDictonary())
+            {
+                var menuMode = new ToolStripMenuItem(mode.Value);
+                menuMode.Tag = mode.Key;
+                menuMode.Click += (sender, args) => { Program.modeControl.SetPerformanceMode(mode.Key); };
+                menuMode.Margin = padding;
+                menuMode.Checked = (mode.Key == currentMode);
+                contextMenuStrip.Items.Add(menuMode);
+            }
 
             contextMenuStrip.Items.Add("-");
 
@@ -769,26 +879,67 @@ namespace GHelper
                 menuEco = new ToolStripMenuItem(Properties.Strings.EcoMode);
                 menuEco.Click += ButtonEco_Click;
                 menuEco.Margin = padding;
+                menuEco.Checked = buttonEco.Activated;
                 contextMenuStrip.Items.Add(menuEco);
 
                 menuStandard = new ToolStripMenuItem(Properties.Strings.StandardMode);
                 menuStandard.Click += ButtonStandard_Click;
                 menuStandard.Margin = padding;
+                menuStandard.Checked = buttonStandard.Activated;
                 contextMenuStrip.Items.Add(menuStandard);
 
                 menuUltimate = new ToolStripMenuItem(Properties.Strings.UltimateMode);
                 menuUltimate.Click += ButtonUltimate_Click;
                 menuUltimate.Margin = padding;
+                menuUltimate.Checked = buttonUltimate.Activated;
+                menuUltimate.Visible = isMuxGpu;
                 contextMenuStrip.Items.Add(menuUltimate);
 
                 menuOptimized = new ToolStripMenuItem(Properties.Strings.Optimized);
                 menuOptimized.Click += ButtonOptimized_Click;
                 menuOptimized.Margin = padding;
+                menuOptimized.Checked = buttonOptimized.Activated;
                 contextMenuStrip.Items.Add(menuOptimized);
 
                 contextMenuStrip.Items.Add("-");
             }
 
+            var bwIcon = new ToolStripMenuItem(Properties.Strings.BWTrayIcon);
+            bwIcon.Margin = padding;
+            bwIcon.Checked = AppConfig.IsBWIcon();
+            bwIcon.Click += (sender, args) =>
+            {
+                bwIcon.Checked = !bwIcon.Checked;
+                AppConfig.Set("bw_icon", bwIcon.Checked ? 1 : 0);
+                VisualiseIcon();
+            };
+            contextMenuStrip.Items.Add(bwIcon);
+
+            var modeIcon = new ToolStripMenuItem(Properties.Strings.TrayIconMode);
+            modeIcon.Margin = padding;
+            modeIcon.Checked = AppConfig.Is("icon_mode");
+            modeIcon.Click += (sender, args) =>
+            {
+                modeIcon.Checked = !modeIcon.Checked;
+                AppConfig.Set("icon_mode", modeIcon.Checked ? 1 : 0);
+                VisualiseIcon();
+            };
+            contextMenuStrip.Items.Add(modeIcon);
+
+            contextMenuStrip.Items.Add("-");
+
+            var menuOverlay = new ToolStripMenuItem(Properties.Strings.Overlay);
+            menuOverlay.Click += (sender, args) => ToggleOverlay();
+            menuOverlay.Margin = padding;
+            menuOverlay.Checked = AppConfig.IsOverlay();
+            contextMenuStrip.Items.Add(menuOverlay);
+
+            var menuOverlayGameOnly = new ToolStripMenuItem(Properties.Strings.OverlayOnlyInGames);
+            menuOverlayGameOnly.Click += (sender, args) => ToggleOverlayGameOnly();
+            menuOverlayGameOnly.Margin = padding;
+            menuOverlayGameOnly.Checked = AppConfig.IsOverlayGameOnly();
+            menuOverlayGameOnly.Enabled = AppConfig.IsOverlay();
+            contextMenuStrip.Items.Add(menuOverlayGameOnly);
 
             var quit = new ToolStripMenuItem(Properties.Strings.Quit);
             quit.Click += ButtonQuit_Click;
@@ -796,16 +947,22 @@ namespace GHelper
             contextMenuStrip.Items.Add(quit);
 
             //contextMenuStrip.ShowCheckMargin = true;
-            contextMenuStrip.RenderMode = ToolStripRenderMode.System;
+            contextMenuStrip.Renderer = new CustomMenuRenderer();
 
-            if (darkTheme)
+            InitContextMenuTheme();
+
+            if (Program.trayIcon is not null) Program.trayIcon.ContextMenuStrip = contextMenuStrip;
+
+
+        }
+
+        public void InitContextMenuTheme()
+        {
+            if (contextMenuStrip is not null)
             {
                 contextMenuStrip.BackColor = this.BackColor;
                 contextMenuStrip.ForeColor = this.ForeColor;
             }
-
-            Program.trayIcon.ContextMenuStrip = contextMenuStrip;
-
 
         }
 
@@ -833,12 +990,7 @@ namespace GHelper
 
         private void LabelVersion_Click(object? sender, EventArgs e)
         {
-            updateControl.LoadReleases();
-        }
-
-        private static void TrayIcon_MouseMove(object? sender, MouseEventArgs e)
-        {
-            Program.settingsForm.RefreshSensors();
+            updateControl.Update();
         }
 
 
@@ -912,7 +1064,7 @@ namespace GHelper
 
         private void ButtonScreenAuto_Click(object? sender, EventArgs e)
         {
-            AppConfig.Set("screen_auto", 1);
+            ScreenControl.SetAutoRefresh(1);
             ScreenControl.AutoScreen();
         }
 
@@ -928,21 +1080,29 @@ namespace GHelper
                 Startup.UnSchedule();
         }
 
-        private void CheckMatrix_CheckedChanged(object? sender, EventArgs e)
-        {
-            AppConfig.Set("matrix_auto", checkMatrix.Checked ? 1 : 0);
-            matrixControl.SetBatteryAuto();
-        }
-
-        private void CheckMatrixLid_CheckedChanged(object? sender, EventArgs e)
-        {
-            AppConfig.Set("matrix_lid", checkMatrixLid.Checked ? 1 : 0);
-            matrixControl.SetLidMode(true);
-        }
-
-
         private void ButtonMatrix_Click(object? sender, EventArgs e)
         {
+
+            if (matrixControl.IsSlash)
+            {
+                if (slashForm == null || slashForm.Text == "")
+                {
+                    slashForm = new Slash();
+                    AddOwnedForm(slashForm);
+                }
+
+                if (slashForm.Visible)
+                {
+                    slashForm.Close();
+                }
+                else
+                {
+                    slashForm.FormPosition();
+                    slashForm.Show();
+                }
+
+                return;
+            }
 
             if (matrixForm == null || matrixForm.Text == "")
             {
@@ -964,23 +1124,22 @@ namespace GHelper
 
         public void VisualiseMatrixRunning(int mode)
         {
-            Invoke(delegate
-            {
-                comboMatrixRunning.SelectedIndex = mode;
-                if (comboMatrix.SelectedIndex == 0) comboMatrix.SelectedIndex = 3;
-            });
+            if (InvokeRequired) { Invoke(() => VisualiseMatrixRunning(mode)); return; }
+            comboMatrixRunning.SelectedIndex = mode;
         }
 
-        private void ComboInterval_DropDownClosed(object? sender, EventArgs e)
+        public void SetMatrixRunning(int mode)
         {
-            AppConfig.Set("matrix_interval", comboInterval.SelectedIndex);
+            VisualiseMatrixRunning(mode);
+            AppConfig.Set("matrix_running", mode);
             matrixControl.SetDevice();
+            if (!matrixControl.IsSlash && matrixForm != null && matrixForm.Text != "") matrixForm.VisualiseMode();
         }
 
         private void ComboMatrixRunning_SelectedValueChanged(object? sender, EventArgs e)
         {
-            AppConfig.Set("matrix_running", comboMatrixRunning.SelectedIndex);
-            matrixControl.SetDevice();
+            SetMatrixRunning(comboMatrixRunning.SelectedIndex);
+            if (!matrixControl.IsSlash && comboMatrixRunning.SelectedIndex == (int)MatrixMode.Text && (matrixForm == null || !matrixForm.Visible)) ButtonMatrix_Click(sender, e);
         }
 
 
@@ -997,14 +1156,9 @@ namespace GHelper
             RefreshSensors(true);
         }
 
-        private void PictureColor2_Click(object? sender, EventArgs e)
+        private void ButtonKeyboardColor2_Click(object? sender, EventArgs e)
         {
-            SetColorPicker("aura_color2");
-        }
-
-        private void PictureColor_Click(object? sender, EventArgs e)
-        {
-            buttonKeyboardColor.PerformClick();
+            SetColorPicker("aura_color2", Aura.Color2);
         }
 
         private void ButtonKeyboard_Click(object? sender, EventArgs e)
@@ -1063,39 +1217,89 @@ namespace GHelper
             FansToggle();
         }
 
-        private void SetColorPicker(string colorField = "aura_color")
+        private void SetColorPicker(string colorField, Color initial)
         {
-            ColorDialog colorDlg = new ColorDialog();
-            colorDlg.AllowFullOpen = true;
-            colorDlg.Color = pictureColor.BackColor;
-
-            try
+            RColorPicker colorDlg = new RColorPicker(initial, colorField == "aura_color" && Aura.HasRandomColor());
+            colorDlg.ColorChanged += c =>
             {
-                colorDlg.CustomColors = AppConfig.GetString("aura_color_custom", "").Split('-').Select(int.Parse).ToArray();
-            }
-            catch (Exception ex) { }
-
-            if (colorDlg.ShowDialog() == DialogResult.OK)
-            {
-                AppConfig.Set("aura_color_custom", string.Join("-", colorDlg.CustomColors));
-                AppConfig.Set(colorField, colorDlg.Color.ToArgb());
+                AppConfig.Set(colorField, c.ToArgb());
                 SetAura();
+            };
+            colorDlg.ShowDialog(this);
+        }
+
+        public void ToggleAuraKeys()
+        {
+            if (auraKeysForm == null || auraKeysForm.Text == "")
+            {
+                auraKeysForm = new AuraKeys();
+                AddOwnedForm(auraKeysForm);
             }
+
+            if (auraKeysForm.Visible) auraKeysForm.Close();
+            else auraKeysForm.Show();
         }
 
         private void ButtonKeyboardColor_Click(object? sender, EventArgs e)
         {
-            SetColorPicker("aura_color");
+            if (Intel.IntelCpu.IsTarget) { PickMsiColor(); return; }
+            if (Aura.Mode == AuraMode.CUSTOM)
+            {
+                ToggleAuraKeys();
+                return;
+            }
+
+            SetColorPicker("aura_color", Aura.Color1);
+        }
+
+        private void ButtonRearColor_Click(object? sender, EventArgs e)
+        {
+            SetColorPicker("rear_color", Aura.RearColor);
+        }
+
+        private void ComboRearLight_SelectedValueChanged(object? sender, EventArgs e)
+        {
+            AppConfig.Set("rear_mode", (int)comboRearLight.SelectedValue);
+            SetAura();
+        }
+
+        public void InitRearLight()
+        {
+            if (!AppConfig.HasRearLight())
+                return;
+
+            Aura.RearMode = (AuraMode)AppConfig.Get("rear_mode");
+            Aura.SetRearColor(AppConfig.Get("rear_color"));
+
+            comboRearLight.DropDownStyle = ComboBoxStyle.DropDownList;
+            comboRearLight.DataSource = new BindingSource(Aura.GetRearModes(), null);
+            comboRearLight.DisplayMember = "Value";
+            comboRearLight.ValueMember = "Key";
+            comboRearLight.SelectedValue = Aura.RearMode;
+            comboRearLight.SelectedValueChanged += ComboRearLight_SelectedValueChanged;
+
+            buttonRearColor.Click += ButtonRearColor_Click;
+
+            buttonRearColor.SwatchColor = Aura.RearColor;
+            panelRearLight.Visible = true;
         }
 
         public void InitAura()
         {
+            comboKeyboard.DropDownStyle = ComboBoxStyle.DropDownList;
+            if (Intel.IntelCpu.IsTarget)
+            {
+                InitMsiBacklight();
+                return;
+            }
+            if (!Aura.IsBacklightDetected)
+                Aura.Init();
+
             Aura.Mode = (AuraMode)AppConfig.Get("aura_mode");
             Aura.Speed = (AuraSpeed)AppConfig.Get("aura_speed");
             Aura.SetColor(AppConfig.Get("aura_color"));
             Aura.SetColor2(AppConfig.Get("aura_color2"));
 
-            comboKeyboard.DropDownStyle = ComboBoxStyle.DropDownList;
             comboKeyboard.DataSource = new BindingSource(Aura.GetModes(), null);
             comboKeyboard.DisplayMember = "Value";
             comboKeyboard.ValueMember = "Key";
@@ -1103,9 +1307,9 @@ namespace GHelper
             comboKeyboard.SelectedValueChanged += ComboKeyboard_SelectedValueChanged;
 
 
-            if (AppConfig.IsSingleColor())
+            if (Aura.isWhite)
             {
-                panelColor.Visible = false;
+                buttonKeyboardColor.Visible = false;
             }
 
             if (AppConfig.NoAura())
@@ -1115,6 +1319,35 @@ namespace GHelper
 
             VisualiseAura();
 
+            InitRearLight();
+        }
+
+        // MSI: per-key RGB driven as a single zone
+        private void InitMsiBacklight()
+        {
+            comboKeyboard.Items.Clear();
+            comboKeyboard.Items.AddRange(new object[] { "Backlight: Off", "Backlight: Low", "Backlight: Medium", "Backlight: High" });
+            comboKeyboard.SelectedIndex = Math.Clamp(AppConfig.Get("msi_kb_level", 3), 0, 3);
+            buttonKeyboardColor.SwatchColor = Intel.MsiKeyboard.SavedColor;
+
+            comboKeyboard.SelectionChangeCommitted += (_, _) =>
+            {
+                AppConfig.Set("msi_kb_level", comboKeyboard.SelectedIndex);
+                Task.Run(Intel.MsiKeyboard.ApplySaved);
+            };
+            Task.Run(Intel.MsiKeyboard.ApplySaved);
+        }
+
+        private void PickMsiColor()
+        {
+            using var dialog = new ColorDialog { Color = Intel.MsiKeyboard.SavedColor, FullOpen = true };
+            if (dialog.ShowDialog(this) != DialogResult.OK) return;
+
+            AppConfig.Set("msi_kb_color", dialog.Color.ToArgb());
+            if (comboKeyboard.SelectedIndex < 1) comboKeyboard.SelectedIndex = 3; // picking a colour turns it on
+            AppConfig.Set("msi_kb_level", comboKeyboard.SelectedIndex);
+            buttonKeyboardColor.SwatchColor = dialog.Color;
+            Task.Run(Intel.MsiKeyboard.ApplySaved);
         }
 
         public void SetAura()
@@ -1128,11 +1361,12 @@ namespace GHelper
 
         private void _VisualiseAura()
         {
-            pictureColor.BackColor = Aura.Color1;
-            pictureColor2.BackColor = Aura.Color2;
-            pictureColor2.Visible = Aura.HasSecondColor();
+            buttonKeyboardColor.SwatchColor = Aura.Color1;
+            buttonKeyboardColor.SwatchColor2 = Aura.HasSecondColor() ? Aura.Color2 : (Color?)null;
 
-            bool dynamic = AppConfig.IsDynamicLighting() && DynamicLightingHelper.IsEnabled();
+            if (panelRearLight.Visible) buttonRearColor.SwatchColor = Aura.RearColor;
+
+            bool dynamic = AppConfig.IsDynamicLighting() && DynamicLightingHelper.IsEnabled() && !AppConfig.IsDynamicLightingOnly();
 
             if (dynamic)
             {
@@ -1169,6 +1403,7 @@ namespace GHelper
             if (matrixControl.IsSlash)
             {
                 labelMatrix.Text = "Slash Lighting";
+                pictureMatrix.BackgroundImage = ControlHelper.TintImage(Properties.Resources.slash_32, foreMain);
                 comboMatrixRunning.Items.Clear();
 
                 foreach (var item in SlashDevice.Modes)
@@ -1176,25 +1411,11 @@ namespace GHelper
                     comboMatrixRunning.Items.Add(item.Value);
                 }
 
-                comboInterval.Visible = true;
-                comboInterval.Items.Add(Properties.Strings.IntervalOff);
-                for (int i = 1; i <= 5; i++) comboInterval.Items.Add(string.Format(Properties.Strings.IntervalSeconds, i));
-
-                buttonMatrix.Visible = false;
-                checkMatrixLid.Visible = true;
+                buttonMatrix.Text = "Slash";
             }
 
             comboMatrix.SelectedIndex = Math.Max(0, Math.Min(AppConfig.Get("matrix_brightness", 0), comboMatrix.Items.Count - 1));
             comboMatrixRunning.SelectedIndex = Math.Min(AppConfig.Get("matrix_running", 0), comboMatrixRunning.Items.Count - 1);
-            comboInterval.SelectedIndex = Math.Min(AppConfig.Get("matrix_interval", 0), comboInterval.Items.Count - 1);
-
-            checkMatrix.Checked = AppConfig.Is("matrix_auto");
-            checkMatrix.CheckedChanged += CheckMatrix_CheckedChanged;
-
-            checkMatrixLid.Checked = AppConfig.Is("matrix_lid");
-            checkMatrixLid.CheckedChanged += CheckMatrixLid_CheckedChanged;
-
-
         }
 
 
@@ -1236,13 +1457,13 @@ namespace GHelper
 
         private void Button120Hz_Click(object? sender, EventArgs e)
         {
-            AppConfig.Set("screen_auto", 0);
+            ScreenControl.SetAutoRefresh(0);
             ScreenControl.SetScreen(ScreenControl.MAX_REFRESH, 1);
         }
 
         private void Button60Hz_Click(object? sender, EventArgs e)
         {
-            AppConfig.Set("screen_auto", 0);
+            ScreenControl.SetAutoRefresh(0);
             ScreenControl.SetScreen(ScreenControl.MIN_RATE, 0);
         }
 
@@ -1254,8 +1475,9 @@ namespace GHelper
 
 
 
-        public void VisualiseScreen(bool screenEnabled, bool screenAuto, int frequency, int maxFrequency, int overdrive, bool overdriveSetting, int miniled1, int miniled2, bool hdr, int fhd)
+        public void VisualiseScreen(bool screenEnabled, bool screenAuto, int frequency, int maxFrequency, int overdrive, bool overdriveSetting, int miniled1, int miniled2, bool hdr, bool acm, int fhd, int hdrControl)
         {
+            bool advancedColor = hdr || acm;
 
             ButtonEnabled(button60Hz, screenEnabled);
             ButtonEnabled(button120Hz, screenEnabled);
@@ -1265,6 +1487,8 @@ namespace GHelper
             labelSreen.Text = screenEnabled
                 ? Properties.Strings.LaptopScreen + ": " + frequency + "Hz" + ((overdrive == 1) ? " + " + Properties.Strings.Overdrive : "")
                 : Properties.Strings.LaptopScreen + ": " + Properties.Strings.TurnedOff;
+
+            panelScreen.AccessibleName = labelSreen.Text;
 
             button60Hz.Activated = false;
             button120Hz.Activated = false;
@@ -1289,10 +1513,12 @@ namespace GHelper
             {
                 button120Hz.Text = maxFrequency.ToString() + "Hz" + (overdriveSetting ? " + OD" : "");
                 panelScreen.Visible = true;
+                tableScreen.Visible = true;
             }
             else if (maxFrequency > 0)
             {
-                panelScreen.Visible = false;
+                tableScreen.Visible = false;
+                panelScreen.Visible = AppConfig.NoGpu();
             }
 
             if (fhd >= 0)
@@ -1301,13 +1527,17 @@ namespace GHelper
                 buttonFHD.Text = fhd > 0 ? "FHD" : "UHD";
             }
 
+            bool hdrControlVisible = (hdr && hdrControl >= 0);
+
             if (miniled1 >= 0)
             {
+                buttonMiniled.Visible = !hdrControlVisible;
                 buttonMiniled.Enabled = !hdr;
                 buttonMiniled.Activated = miniled1 == 1 || hdr;
             }
             else if (miniled2 >= 0)
             {
+                buttonMiniled.Visible = !hdrControlVisible;
                 buttonMiniled.Enabled = !hdr;
                 if (hdr) miniled2 = 1; // Show HDR as Multizone Strong
 
@@ -1338,10 +1568,20 @@ namespace GHelper
                 buttonMiniled.Visible = false;
             }
 
-            if (hdr) labelVisual.Text = Properties.Strings.VisualModesHDR;
+            if (hdrControlVisible)
+            {
+                buttonHDRControl.Visible = true;
+                buttonHDRControl.Activated = hdrControl > 0;
+                buttonHDRControl.BorderColor = colorTurbo;
+            } else
+            {
+                buttonHDRControl.Visible = false;
+            }
+
+            if (advancedColor) labelVisual.Text = Properties.Strings.VisualModesHDR;
             if (!screenEnabled) labelVisual.Text = Properties.Strings.VisualModesScreen;
 
-            if (!screenEnabled || hdr)
+            if (!screenEnabled || advancedColor)
             {
                 labelVisual.Location = tableVisual.Location;
                 labelVisual.Width = tableVisual.Width;
@@ -1358,6 +1598,7 @@ namespace GHelper
 
         private void ButtonQuit_Click(object? sender, EventArgs e)
         {
+            AsusLampArray.Release();
             matrixControl.Dispose();
             Close();
             Program.trayIcon.Visible = false;
@@ -1374,9 +1615,13 @@ namespace GHelper
             if (extraForm != null && extraForm.Text != "") extraForm.Close();
             if (updatesForm != null && updatesForm.Text != "") updatesForm.Close();
             if (matrixForm != null && matrixForm.Text != "") matrixForm.Close();
+            if (slashForm != null && slashForm.Text != "") slashForm.Close();
             if (handheldForm != null && handheldForm.Text != "") handheldForm.Close();
+            if (overlayForm != null && overlayForm.Text != "") overlayForm.Close();
             if (mouseSettings != null && mouseSettings.Text != "") mouseSettings.Close();
-
+            if (keyboardSettings != null && keyboardSettings.Text != "") keyboardSettings.Close();
+            if (headsetSettings != null && headsetSettings.Text != "") headsetSettings.Close();
+            MemoryHelper.TrimAfter();
         }
 
         /// <summary>
@@ -1387,6 +1632,17 @@ namespace GHelper
             this.Activate();
             this.TopMost = true;
             this.TopMost = AppConfig.Is("topmost");
+            if (TopMost) User32.SetWindowPos(Handle, -1, 0, 0, 0, 0, 0x0001 | 0x0002 | 0x0010);
+        }
+
+        public DialogResult ShowMessage(string text, string title = "", MessageBoxButtons buttons = MessageBoxButtons.OK)
+        {
+            DialogResult result = DialogResult.None;
+            Invoke((MethodInvoker)delegate
+            {
+                result = MessageBox.Show(this, text, title, buttons);
+            });
+            return result;
         }
 
         /// <summary>
@@ -1399,7 +1655,9 @@ namespace GHelper
                    (extraForm != null && extraForm.ContainsFocus) ||
                    (updatesForm != null && updatesForm.ContainsFocus) ||
                    (matrixForm != null && matrixForm.ContainsFocus) ||
+                   (slashForm != null && slashForm.ContainsFocus) ||
                    (handheldForm != null && handheldForm.ContainsFocus) ||
+                   (overlayForm != null && overlayForm.ContainsFocus) ||
                    this.ContainsFocus ||
                    (lostFocusCheck && Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastLostFocus) < 300);
         }
@@ -1443,20 +1701,25 @@ namespace GHelper
 
         public async void RefreshSensors(bool force = false)
         {
-
-            if (!force && Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastRefresh) < 2000) return;
+            int throttle = (!Visible && sensorsAlways) ? 6000 : 2000;
+            if (!force && Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastRefresh) < throttle) return;
             lastRefresh = DateTimeOffset.Now.ToUnixTimeMilliseconds();
 
             string cpuTemp = "";
             string gpuTemp = "";
+
+            string cpuFan = "";
+            string gpuFan = "";
+            string midFan = "";
+
             string battery = "";
             string charge = "";
 
-            HardwareControl.ReadSensors();
-            Task.Run((Action)PeripheralsProvider.RefreshBatteryForAllDevices);
+            await Task.Run(() => HardwareControl.ReadSensors());
+            if (Visible) _ = Task.Run((Action)PeripheralsProvider.RefreshBatteryForAllDevices);
 
             if (HardwareControl.cpuTemp > 0)
-                cpuTemp = ": " + Math.Round((decimal)HardwareControl.cpuTemp).ToString() + "°C";
+                cpuTemp = ": " + TempHelper.FormatTemp((double)HardwareControl.cpuTemp);
 
             if (HardwareControl.batteryCapacity > 0)
             {
@@ -1471,41 +1734,69 @@ namespace GHelper
 
             if (HardwareControl.gpuTemp > 0)
             {
-                gpuTemp = $": {HardwareControl.gpuTemp}°C";
+                gpuTemp = ": " + TempHelper.FormatTemp((double)HardwareControl.gpuTemp);
             }
 
-            string trayTip = "CPU" + cpuTemp + " " + HardwareControl.cpuFan;
-            if (gpuTemp.Length > 0) trayTip += "\nGPU" + gpuTemp + " " + HardwareControl.gpuFan;
-            if (battery.Length > 0) trayTip += "\n" + battery;
+            if (HardwareControl.cpuFan is not null) cpuFan = Strings.FanSpeed + ": " + HardwareControl.cpuFan;
+            if (HardwareControl.gpuFan is not null) gpuFan = Strings.FanSpeed + ": " + HardwareControl.gpuFan;
+            if (HardwareControl.midFan is not null) midFan = Strings.FanSpeed + ": " + HardwareControl.midFan;
 
+            string trayTip = "CPU" + cpuTemp + " " + cpuFan;
+            if (gpuTemp.Length > 0) trayTip += "\nGPU" + gpuTemp + " " + gpuFan;
+            if (battery.Length > 0) trayTip += "\n" + battery;
+            
             if (Program.settingsForm.IsHandleCreated)
                 Program.settingsForm.BeginInvoke(delegate
                 {
-                    labelCPUFan.Text = "CPU" + cpuTemp + " " + HardwareControl.cpuFan;
-                    labelGPUFan.Text = "GPU" + gpuTemp + " " + HardwareControl.gpuFan;
+                    labelCPUFan.Text = "CPU" + cpuTemp + "  " + cpuFan;
+                    labelGPUFan.Text = "GPU" + gpuTemp + "  " + gpuFan;
+
                     if (HardwareControl.gpuFan is not null && AppConfig.NoGpu())
-                    {
-                        labelMidFan.Text = "GPU" + gpuTemp + " " + HardwareControl.gpuFan;
-                    }
+                        labelMidFan.Text = "GPU" + gpuTemp + " " + gpuFan;
 
-                    if (HardwareControl.midFan is not null)
-                        labelMidFan.Text = "Mid " + HardwareControl.midFan;
-
+                    if (HardwareControl.midFan is not null) 
+                        labelMidFan.Text = "Mid " + midFan;
+                    
                     labelBattery.Text = battery;
                     if (!batteryMouseOver && !batteryFullMouseOver) labelCharge.Text = charge;
-
-                    //panelPerformance.AccessibleName = labelPerf.Text + " " + trayTip;
                 });
 
-
-            Program.trayIcon.Text = trayTip;
-
+            if (Program.trayIcon is not null) Program.trayIcon.Text = trayTip;
         }
 
         public void LabelFansResult(string text)
         {
-            if (fansForm != null && fansForm.Text != "")
+            if (fansForm != null && !fansForm.IsDisposed && fansForm.Text != "")
                 fansForm.LabelFansResult(text);
+        }
+
+        public void ToggleOverlay(bool fromHotkey = false)
+        {
+            bool enable = !AppConfig.IsOverlay();
+            AppConfig.Set("overlay", enable ? 1 : 0);
+            Logger.WriteLine("Overlay " + (enable ? "On" : "Off") + (AppConfig.IsOverlayGameOnly() ? " (game only)" : ""));
+            if (enable)
+                Program.hardwareOverlay?.StartOverlay();
+            else
+                Program.hardwareOverlay?.StopOverlay();
+
+            VisualiseOverlay();
+
+            if (fromHotkey && AppConfig.IsOverlayGameOnly())
+                Program.toast.RunToast(Properties.Strings.Overlay + " " + (enable ? Properties.Strings.On : Properties.Strings.Off));
+
+            SetContextMenu();
+        }
+
+        public void ToggleOverlayGameOnly()
+        {
+            AppConfig.Set("overlay_game_only", AppConfig.IsOverlayGameOnly() ? 0 : 1);
+            if (AppConfig.IsOverlay())
+            {
+                Program.hardwareOverlay?.StopOverlay();
+                Program.hardwareOverlay?.StartOverlay();
+            }
+            SetContextMenu();
         }
 
         public void ShowMode(int mode)
@@ -1526,23 +1817,16 @@ namespace GHelper
             buttonTurbo.Activated = false;
             buttonFans.Activated = false;
 
-            menuSilent.Checked = false;
-            menuBalanced.Checked = false;
-            menuTurbo.Checked = false;
-
             switch (mode)
             {
                 case AsusACPI.PerformanceSilent:
                     buttonSilent.Activated = true;
-                    menuSilent.Checked = true;
                     break;
                 case AsusACPI.PerformanceTurbo:
                     buttonTurbo.Activated = true;
-                    menuTurbo.Checked = true;
                     break;
                 case AsusACPI.PerformanceBalanced:
                     buttonBalanced.Activated = true;
-                    menuBalanced.Checked = true;
                     break;
                 default:
                     buttonFans.Activated = true;
@@ -1550,10 +1834,21 @@ namespace GHelper
                     {
                         AsusACPI.PerformanceSilent => colorEco,
                         AsusACPI.PerformanceTurbo => colorTurbo,
+                        AsusACPI.PerformanceFullSpeed => Color.Orange,
                         _ => colorStandard,
                     };
                     break;
             }
+
+            foreach (var item in contextMenuStrip.Items)
+            {
+                if (item is ToolStripMenuItem menuItem && menuItem.Tag is not null)
+                {
+                    menuItem.Checked = ((int)menuItem.Tag == mode);
+                }
+            }
+
+            VisualiseIcon();
         }
 
 
@@ -1581,6 +1876,12 @@ namespace GHelper
         {
 
             bool connected = Program.acpi.IsXGConnected();
+            int activated = connected ? Program.acpi.DeviceGet(AsusACPI.GPUXG) : -1;
+            Invoke(() => VisualizeXGM(connected, activated, GPUMode));
+        }
+
+        void VisualizeXGM(bool connected, int activated, int GPUMode)
+        {
             buttonXGM.Enabled = buttonXGM.Visible = connected;
 
             if (!connected) return;
@@ -1589,7 +1890,6 @@ namespace GHelper
                 ButtonEnabled(buttonXGM, AppConfig.IsAMDiGPU() || GPUMode != AsusACPI.GPUModeEco);
 
 
-            int activated = Program.acpi.DeviceGet(AsusACPI.GPUXG);
             Logger.WriteLine("XGM Activated flag: " + activated);
 
             buttonXGM.Activated = activated == 1;
@@ -1613,6 +1913,9 @@ namespace GHelper
 
         public void VisualiseGPUButtons(bool eco = true, bool ultimate = true)
         {
+            if (InvokeRequired) { Invoke(() => VisualiseGPUButtons(eco, ultimate)); return; }
+            isMuxGpu = ultimate;
+
             if (!eco)
             {
                 menuEco.Visible = buttonEco.Visible = false;
@@ -1655,22 +1958,29 @@ namespace GHelper
 
         public void LockGPUModes(string text = null)
         {
-            Invoke(delegate
-            {
-                if (text is null) text = Properties.Strings.GPUMode + ": " + Properties.Strings.GPUChanging + " ...";
+            if (InvokeRequired) { Invoke(() => LockGPUModes(text)); return; }
+            if (text is null) text = Properties.Strings.GPUMode + ": " + Properties.Strings.GPUChanging + " ...";
 
-                ButtonEnabled(buttonOptimized, false);
-                ButtonEnabled(buttonEco, false);
-                ButtonEnabled(buttonStandard, false);
-                ButtonEnabled(buttonUltimate, false);
-                ButtonEnabled(buttonXGM, false);
+            ButtonEnabled(buttonOptimized, false);
+            ButtonEnabled(buttonEco, false);
+            ButtonEnabled(buttonStandard, false);
+            ButtonEnabled(buttonUltimate, false);
+            ButtonEnabled(buttonXGM, false);
 
-                labelGPU.Text = text;
-            });
+            labelGPU.Text = text;
         }
 
         public void VisualiseGPUMode(int GPUMode = -1)
         {
+            if (InvokeRequired) { Invoke(() => VisualiseGPUMode(GPUMode)); return; }
+
+            if (toolTip.GetToolTip(pictureGPU) != (GPUModeControl.gpuError ?? ""))
+            {
+                pictureGPU.BackgroundImage = GPUModeControl.gpuError is null ? Properties.Resources.icons8_video_card_32 : SystemIcons.Warning.ToBitmap();
+                pictureGPU.Cursor = GPUModeControl.gpuError is null ? Cursors.Default : Cursors.Hand;
+                toolTip.SetToolTip(pictureGPU, GPUModeControl.gpuError);
+            }
+
             if (AppConfig.IsAlly())
             {
                 tableGPU.Visible = false;
@@ -1717,7 +2027,7 @@ namespace GHelper
                     buttonOptimized.BorderColor = colorStandard;
                     buttonStandard.Activated = !GPUAuto;
                     buttonOptimized.Activated = GPUAuto;
-                    labelGPU.Text = Properties.Strings.GPUMode + ": " + Properties.Strings.GPUModeStandard;
+                    labelGPU.Text = Properties.Strings.GPUMode + ": " + (AppConfig.IsAlwaysUltimate() ? Properties.Strings.GPUModeUltimate : Properties.Strings.GPUModeStandard);
                     panelGPU.AccessibleName = Properties.Strings.GPUMode + " - " + (GPUAuto ? Properties.Strings.Optimized : Properties.Strings.StandardMode);
                     break;
             }
@@ -1738,29 +2048,49 @@ namespace GHelper
             {
                 labelTipGPU.Visible = false;
                 labelTipScreen.Visible = false;
-                Top = 5;
+                PerformLayout();
+                if (Top < 0) Top = 5;
             }
 
         }
 
 
-        public void VisualiseIcon()
-        {
-            int GPUMode = AppConfig.Get("gpu_mode");
-            bool isDark = CheckSystemDarkModeStatus();
+        private (int, bool, bool)? lastIcon;
+        private bool isDark = CheckSystemDarkModeStatus();
 
-            switch (GPUMode)
+        public void VisualiseIcon(bool themeChange = false)
+        {
+            if (Program.trayIcon is null) return;
+            if (themeChange) isDark = CheckSystemDarkModeStatus();
+
+            int GPUMode = !AppConfig.Is("icon_mode") ? AppConfig.Get("gpu_mode") : Modes.GetCurrentBase() switch
             {
-                case AsusACPI.GPUModeEco:
-                    Program.trayIcon.Icon = AppConfig.IsBWIcon() ? (!isDark ? Properties.Resources.dark_eco : Properties.Resources.light_eco) : Properties.Resources.eco;
-                    break;
-                case AsusACPI.GPUModeUltimate:
-                    Program.trayIcon.Icon = AppConfig.IsBWIcon() ? (!isDark ? Properties.Resources.dark_standard : Properties.Resources.light_standard) : Properties.Resources.ultimate;
-                    break;
-                default:
-                    Program.trayIcon.Icon = AppConfig.IsBWIcon() ? (!isDark ? Properties.Resources.dark_standard : Properties.Resources.light_standard) : Properties.Resources.standard;
-                    break;
-            }
+                AsusACPI.PerformanceSilent => AsusACPI.GPUModeEco,
+                AsusACPI.PerformanceTurbo or AsusACPI.PerformanceFullSpeed => AsusACPI.GPUModeUltimate,
+                _ => AsusACPI.GPUModeStandard,
+            };
+            bool bw = AppConfig.IsBWIcon();
+
+            if (lastIcon == (GPUMode, isDark, bw)) return;
+            lastIcon = (GPUMode, isDark, bw);
+
+            Icon newIcon = GPUMode switch
+            {
+                AsusACPI.GPUModeEco => bw ? (isDark ? Properties.Resources.light_eco : Properties.Resources.dark_eco) : Properties.Resources.eco,
+                AsusACPI.GPUModeUltimate => bw ? (isDark ? Properties.Resources.light_standard : Properties.Resources.dark_standard) : Properties.Resources.ultimate,
+                _ => bw ? (isDark ? Properties.Resources.light_standard : Properties.Resources.dark_standard) : Properties.Resources.standard,
+            };
+
+            Icon? oldIcon = Program.trayIcon.Icon;
+            Program.trayIcon.Icon = newIcon;
+            oldIcon?.Dispose();
+        }
+
+        private void PictureGPU_Click(object? sender, EventArgs e)
+        {
+            if (GPUModeControl.gpuError is null) return;
+            GPUModeControl.CheckGpuError();
+            Process.Start(new ProcessStartInfo("devmgmt.msc") { UseShellExecute = true });
         }
 
         private void ButtonSilent_Click(object? sender, EventArgs e)
@@ -1792,6 +2122,7 @@ namespace GHelper
 
         public void VisualiseBattery(int limit)
         {
+            if (InvokeRequired) { Invoke(() => VisualiseBattery(limit)); return; }
             VisualiseBatteryTitle(limit);
             sliderBattery.Value = limit;
 
@@ -1803,6 +2134,7 @@ namespace GHelper
 
         public void VisualiseBatteryFull()
         {
+            if (InvokeRequired) { Invoke(VisualiseBatteryFull); return; }
             if (BatteryControl.chargeFull)
             {
                 buttonBatteryFull.BackColor = colorStandard;
@@ -1819,6 +2151,17 @@ namespace GHelper
         }
 
 
+        public void UpdateKeyboardLabel()
+        {
+            labelKeyboard.Text = Properties.Strings.LaptopKeyboard + (PeripheralsProvider.IsAuraSync ? " +" : "");
+        }
+
+        private static List<IPeripheral> VisiblePeripherals()
+        {
+            List<IPeripheral> lp = PeripheralsProvider.AllPeripherals();
+            return lp.Count > 3 ? lp.OrderByDescending(p => p.IsDeviceReady).ToList() : lp;
+        }
+
         public void VisualizePeripherals()
         {
             if (!PeripheralsProvider.IsAnyPeripheralConnect())
@@ -1829,44 +2172,60 @@ namespace GHelper
 
             Button[] buttons = new Button[] { buttonPeripheral1, buttonPeripheral2, buttonPeripheral3 };
 
-            //we only support 4 devces for now. Who has more than 4 mice connected to the same PC anyways....
-            List<IPeripheral> lp = PeripheralsProvider.AllPeripherals();
+            List<IPeripheral> lp = VisiblePeripherals();
 
             for (int i = 0; i < lp.Count && i < buttons.Length; ++i)
             {
                 IPeripheral m = lp.ElementAt(i);
                 Button b = buttons[i];
 
-                if (m.IsDeviceReady)
+                string id = m.GetDisplayName();
+                bool ready = m.IsDeviceReady;
+                bool hasBat = m.HasBattery();
+                bool charging = ready && hasBat && m.Charging;
+                int level = (ready && hasBat) ? Math.Min(5, (m.Battery + 10) / 20) : -1;
+                bool showPercent = AppConfig.Is("mouse_battery") && ready && hasBat;
+                int cacheBattery = showPercent ? m.Battery : -1;
+                var state = (id, ready, charging, level, cacheBattery, b.ForeColor.ToArgb());
+
+                if (b.Tag is ValueTuple<string, bool, bool, int, int, int> prev && prev.Equals(state) && b.Visible)
+                    continue;
+
+                b.Text = showPercent ? id + "\n" + m.Battery + "%" : id;
+
+                Image? baseIcon = m.DeviceType() switch
                 {
-                    if (m.HasBattery())
+                    PeripheralType.Mouse => ((AsusMouse)m).Icon(),
+                    PeripheralType.Keyboard => Properties.Resources.icons8_keyboard_48,
+                    PeripheralType.Headset => Properties.Resources.icons8_headphones_48,
+                    _ => null,
+                };
+
+                if (baseIcon is not null)
+                {
+                    int ih = baseIcon.Height;
+                    // icon PNG may be wider than tall (baked-in right text padding); badge/bars anchor to the glyph square
+                    int iw = Math.Min(baseIcon.Width, ih);
+                    Image composed = ControlHelper.TintImage(baseIcon, b.ForeColor);
+                    if (!ready)
                     {
-                        b.Text = m.GetDisplayName() + "\n" + m.Battery + "%"
-                                            + (m.Charging ? "(" + Properties.Strings.Charging + ")" : "");
+                        composed = ControlHelper.OverlayBadge(composed, Properties.Resources.icons8_cancel_48, RForm.colorTurbo, iconWidth: iw, iconHeight: ih);
                     }
-                    else
+                    else if (hasBat)
                     {
-                        b.Text = m.GetDisplayName();
+                        if (charging)
+                            composed = ControlHelper.OverlayBadge(composed, Properties.Resources.icons8_flash_48, RForm.colorEco, iconWidth: iw, iconHeight: ih);
+
+                        Color barColor = level <= 1 ? colorTurbo
+                                       : level <= 3 ? colorStandard
+                                       : colorEco;
+                        composed = ControlHelper.OverlayChargeBars(composed, level, 5, barColor, iconWidth: iw, iconHeight: ih);
                     }
 
-                }
-                else
-                {
-                    //Mouse is either not connected or in standby
-                    b.Text = m.GetDisplayName() + "\n(" + Properties.Strings.NotConnected + ")";
+                    b.Image = ControlHelper.ResizeImage(composed, ControlHelper.Scale);
                 }
 
-                switch (m.DeviceType())
-                {
-                    case PeripheralType.Mouse:
-                        b.Image = ControlHelper.TintImage(Properties.Resources.icons8_maus_32, b.ForeColor);
-                        break;
-
-                    case PeripheralType.Keyboard:
-                        b.Image = ControlHelper.TintImage(Properties.Resources.icons8_keyboard_32, b.ForeColor);
-                        break;
-                }
-
+                b.Tag = state;
                 b.Visible = true;
             }
 
@@ -1883,7 +2242,7 @@ namespace GHelper
             int index = 0;
             if (sender == buttonPeripheral2) index = 1;
             if (sender == buttonPeripheral3) index = 2;
-            IPeripheral iph = PeripheralsProvider.AllPeripherals().ElementAt(index);
+            IPeripheral iph = VisiblePeripherals().ElementAt(index);
 
 
             if (iph is null)
@@ -1906,11 +2265,23 @@ namespace GHelper
                 return;
             }
 
+            if (keyboardSettings is not null)
+            {
+                keyboardSettings.Close();
+                return;
+            }
+
+            if (headsetSettings is not null)
+            {
+                headsetSettings.Close();
+                return;
+            }
+
             int index = 0;
             if (sender == buttonPeripheral2) index = 1;
             if (sender == buttonPeripheral3) index = 2;
 
-            IPeripheral iph = PeripheralsProvider.AllPeripherals().ElementAt(index);
+            IPeripheral iph = VisiblePeripherals().ElementAt(index);
 
             if (iph is null)
             {
@@ -1940,6 +2311,74 @@ namespace GHelper
                 }
 
             }
+
+            if (iph.DeviceType() == PeripheralType.Keyboard)
+            {
+                AsusKeyboard? kb = iph as AsusKeyboard;
+                if (kb is null || !kb.IsDeviceReady)
+                {
+                    return;
+                }
+                ShowKeyboardSettings(kb);
+            }
+
+            if (iph.DeviceType() == PeripheralType.Headset)
+            {
+                AsusHeadset? hs = iph as AsusHeadset;
+                if (hs is null || !hs.IsDeviceReady)
+                {
+                    return;
+                }
+                headsetSettings = new AsusHeadsetSettings(hs);
+                headsetSettings.TopMost = AppConfig.Is("topmost");
+                headsetSettings.FormClosed += HeadsetSettings_FormClosed;
+                headsetSettings.Disposed += HeadsetSettings_Disposed;
+                if (!headsetSettings.IsDisposed)
+                {
+                    headsetSettings.Show();
+                }
+                else
+                {
+                    headsetSettings = null;
+                }
+            }
+        }
+
+        private void HeadsetSettings_Disposed(object? sender, EventArgs e)
+        {
+            headsetSettings = null;
+        }
+
+        private void HeadsetSettings_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            headsetSettings = null;
+        }
+
+        private void ShowKeyboardSettings(AsusKeyboard kb)
+        {
+            AsusKeyboardSettings.RequestReopen = ShowKeyboardSettings;
+            keyboardSettings = new AsusKeyboardSettings(kb);
+            keyboardSettings.TopMost = AppConfig.Is("topmost");
+            keyboardSettings.FormClosed += KeyboardSettings_FormClosed;
+            keyboardSettings.Disposed += KeyboardSettings_Disposed;
+            if (!keyboardSettings.IsDisposed)
+            {
+                keyboardSettings.Show();
+            }
+            else
+            {
+                keyboardSettings = null;
+            }
+        }
+
+        private void KeyboardSettings_Disposed(object? sender, EventArgs e)
+        {
+            keyboardSettings = null;
+        }
+
+        private void KeyboardSettings_FormClosed(object? sender, FormClosedEventArgs e)
+        {
+            keyboardSettings = null;
         }
 
         private void MouseSettings_Disposed(object? sender, EventArgs e)
@@ -1950,6 +2389,28 @@ namespace GHelper
         private void MouseSettings_FormClosed(object? sender, FormClosedEventArgs e)
         {
             mouseSettings = null;
+        }
+
+        public void VisualiseAudio(double level)
+        {
+            if (InvokeRequired) { Invoke(() => VisualiseAudio(level)); return; }
+            int filledSquares = (int)Math.Round(level/2);
+            string squares = new string('|', filledSquares);
+            labelMatrix.Text = $"Slash Lighting: {squares}";
+        }
+
+        private void AlignFnLock()
+        {
+            buttonFnLock.Width = buttonOverlay.Width = (buttonKeyboard.Width - 8) / 2;
+            buttonOverlay.Left = buttonFnLock.Left - 8 - buttonOverlay.Width;
+        }
+
+        public void VisualiseOverlay()
+        {
+            bool enabled = AppConfig.IsOverlay();
+            buttonOverlay.BackColor = enabled ? colorEco : buttonSecond;
+            buttonOverlay.ForeColor = enabled ? SystemColors.ControlLightLight : SystemColors.ControlDark;
+            buttonOverlayAlly.Activated = enabled;
         }
 
         public void VisualiseFnLock()

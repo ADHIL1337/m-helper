@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -121,7 +121,7 @@
     <value>Beschleunigung</value>
   </data>
   <data name="ACPIError" xml:space="preserve">
-    <value>Verbindung zu ASUS ACPI fehlgeschlagen. G-Helper kann nicht ausgeführt werden. Bitte installiere ASUS System Control Interface.</value>
+    <value>Verbindung zu ASUS ACPI fehlgeschlagen. M-Helper kann nicht ausgeführt werden. Bitte installiere ASUS System Control Interface.</value>
   </data>
   <data name="AlertAPUMemoryRestart" xml:space="preserve">
     <value>Gerät neu starten, um Änderungen anzuwenden?</value>
@@ -135,6 +135,9 @@
   <data name="AlertDGPUTitle" xml:space="preserve">
     <value>Eco Modus</value>
   </data>
+  <data name="AlertExternalDisplay" xml:space="preserve">
+    <value>Looks like external screen is connected to GPU, disable GPU anyway?</value>
+  </data>
   <data name="AlertUltimateOff" xml:space="preserve">
     <value>Deaktivieren des Ultimate Modus benötigt einen Neustart.</value>
   </data>
@@ -147,6 +150,9 @@
   <data name="AllyController" xml:space="preserve">
     <value>Ally Controller</value>
   </data>
+  <data name="AnimationDirection" xml:space="preserve">
+    <value>Animationsrichtung</value>
+  </data>
   <data name="AnimationSpeed" xml:space="preserve">
     <value>Animationsgeschwindigkeit</value>
   </data>
@@ -157,7 +163,7 @@
     <value>Die Anwendung läuft bereits</value>
   </data>
   <data name="AppAlreadyRunningText" xml:space="preserve">
-    <value>G-Helper läuft bereits. Bitte prüfe den Systemtray.</value>
+    <value>M-Helper läuft bereits. Bitte prüfe den Systemtray.</value>
   </data>
   <data name="Apply" xml:space="preserve">
     <value>Anwenden</value>
@@ -172,7 +178,7 @@
     <value>Windows Leistungsmodus automatisch anpassen</value>
   </data>
   <data name="APUMemory" xml:space="preserve">
-    <value>GPU zugewiesener Speicher</value>
+    <value>iGPU zugewiesener Speicher</value>
   </data>
   <data name="AsusServicesRunning" xml:space="preserve">
     <value>ASUS Dienste laufen</value>
@@ -247,7 +253,7 @@
     <value>60Hz im Batteriebetrieb. Maximal, wenn eingesteckt.</value>
   </data>
   <data name="Awake" xml:space="preserve">
-    <value>Im Betrieb</value>
+    <value>Aktiv</value>
   </data>
   <data name="BacklightLow" xml:space="preserve">
     <value>Niedrig</value>
@@ -262,7 +268,7 @@
     <value>Aus</value>
   </data>
   <data name="BacklightTimeout" xml:space="preserve">
-    <value>Timeout angeschlossen / bei Akku (0 = An)</value>
+    <value>Beleuchtungs-Timeout Netz / Akku</value>
   </data>
   <data name="BacklightTimeoutBattery" xml:space="preserve">
     <value>Backlight Timeout when on battery</value>
@@ -272,6 +278,9 @@
   </data>
   <data name="Balanced" xml:space="preserve">
     <value>Ausbalanciert</value>
+  </data>
+  <data name="Battery" xml:space="preserve">
+    <value>Akku</value>
   </data>
   <data name="BatteryCharge" xml:space="preserve">
     <value>Akkustand</value>
@@ -298,10 +307,16 @@
     <value>BIOS und Treiber Updates</value>
   </data>
   <data name="Boot" xml:space="preserve">
-    <value>Hochfahren</value>
+    <value>Start</value>
   </data>
   <data name="BootSound" xml:space="preserve">
     <value>Boot-Sound</value>
+  </data>
+  <data name="BacklightDown" xml:space="preserve">
+    <value>Backlight Down</value>
+  </data>
+  <data name="BacklightUp" xml:space="preserve">
+    <value>Backlight Up</value>
   </data>
   <data name="Brightness" xml:space="preserve">
     <value>Helligkeit</value>
@@ -321,6 +336,9 @@
   <data name="Charging" xml:space="preserve">
     <value>Lädt</value>
   </data>
+  <data name="ClampToGrid" xml:space="preserve">
+    <value>Einrasten</value>
+  </data>
   <data name="Color" xml:space="preserve">
     <value>Farbe</value>
   </data>
@@ -332,6 +350,9 @@
   </data>
   <data name="CPUBoost" xml:space="preserve">
     <value>CPU-Boost</value>
+  </data>
+  <data name="CPUCoresConfiguration" xml:space="preserve">
+    <value>CPU-Kern-Konfiguration</value>
   </data>
   <data name="Custom" xml:space="preserve">
     <value>Benutzerdefiniert</value>
@@ -346,7 +367,7 @@
     <value>Controller deaktivieren</value>
   </data>
   <data name="DisableOnLidClose" xml:space="preserve">
-    <value>Beim Schließen des Deckels deaktivieren</value>
+    <value>Abschalten, wenn zugeklappt</value>
   </data>
   <data name="DisableOverdrive" xml:space="preserve">
     <value>Bildschirm: Overdrive abschalten</value>
@@ -369,9 +390,6 @@
   <data name="EcoMode" xml:space="preserve">
     <value>Eco</value>
   </data>
-  <data name="EnableGPUOnShutdown" xml:space="preserve">
-    <value>Aktiviere GPU beim Herunterfahren (verhindert Problem im Eco-Modus)</value>
-  </data>
   <data name="EnableOptimusText" xml:space="preserve">
     <value>Die dGPU zu deaktivieren, indem Sie in den Eco-Modus wechseln während der Anzeigemodus nicht auf Optimus eingestellt ist, kann zu Problemen mit der Helligkeitseinstellung führen.
 
@@ -383,6 +401,9 @@ Trotzdem fortfahren?</value>
   <data name="EnergySettings" xml:space="preserve">
     <value>Energieeinstellungen</value>
   </data>
+  <data name="EnhancedVibration" xml:space="preserve">
+    <value>Enhanced Vibration</value>
+  </data>
   <data name="Export" xml:space="preserve">
     <value>Profil exportieren</value>
   </data>
@@ -392,11 +413,17 @@ Trotzdem fortfahren?</value>
   <data name="ExtraSettings" xml:space="preserve">
     <value>Extra-Einstellungen</value>
   </data>
+  <data name="ExtremeLowMotionBlur" xml:space="preserve">
+    <value>Extreme Low Motion Blur</value>
+  </data>
   <data name="FactoryDefaults" xml:space="preserve">
     <value>Werkseinstellungen</value>
   </data>
   <data name="FanCurves" xml:space="preserve">
     <value>Lüfterkurven</value>
+  </data>
+  <data name="FanDragAll" xml:space="preserve">
+    <value>SHIFT halten, um alle Punkte gemeinsam zu ziehen</value>
   </data>
   <data name="FanProfileCPU" xml:space="preserve">
     <value>CPU Lüfterprofil</value>
@@ -430,6 +457,9 @@ Trotzdem fortfahren?</value>
   </data>
   <data name="FnLockOn" xml:space="preserve">
     <value>Fn-Sperre an</value>
+  </data>
+  <data name="WinLockToggle" xml:space="preserve">
+    <value>Win-Lock Toggle</value>
   </data>
   <data name="GPUBoost" xml:space="preserve">
     <value>Dynamic Boost</value>
@@ -465,10 +495,16 @@ Trotzdem fortfahren?</value>
     <value>Maximale GPU Temperatur</value>
   </data>
   <data name="HibernateAfter" xml:space="preserve">
-    <value>Minuten bis zum Ruhezustand im Standby (0 = Aus)</value>
+    <value>Zeit bis zum Ruhezustand im Standby (Akku)</value>
   </data>
   <data name="High" xml:space="preserve">
     <value>Hoch</value>
+  </data>
+  <data name="HysteresisDown" xml:space="preserve">
+    <value>Hysterese runter</value>
+  </data>
+  <data name="HysteresisUp" xml:space="preserve">
+    <value>Hysterese hoch</value>
   </data>
   <data name="ImageRotation" xml:space="preserve">
     <value>Bilddrehung</value>
@@ -476,11 +512,17 @@ Trotzdem fortfahren?</value>
   <data name="Import" xml:space="preserve">
     <value>Profil importieren</value>
   </data>
+  <data name="InstallPawnIODriver" xml:space="preserve">
+    <value>PawnIO-Treiber installieren (pawnio.eu)</value>
+  </data>
   <data name="KeyBindings" xml:space="preserve">
     <value>Tastenbelegung</value>
   </data>
   <data name="Keyboard" xml:space="preserve">
     <value>Tastatur</value>
+  </data>
+  <data name="KeystoneSound" xml:space="preserve">
+    <value>Keystone-Sound</value>
   </data>
   <data name="KillGpuApps" xml:space="preserve">
     <value>Alle Anwendungen auf der dGPU beim Wechsel in den Eco Modus beenden.</value>
@@ -492,7 +534,7 @@ Trotzdem fortfahren?</value>
     <value>Laptoptastatur</value>
   </data>
   <data name="LaptopScreen" xml:space="preserve">
-    <value>Laptopbildschirm</value>
+    <value>Bildschirm</value>
   </data>
   <data name="LEDStatusIndicators" xml:space="preserve">
     <value>LED-Statusanzeige</value>
@@ -524,6 +566,9 @@ Trotzdem fortfahren?</value>
   <data name="MatrixAudio" xml:space="preserve">
     <value>Audio Visualisierung</value>
   </data>
+  <data name="MatrixAudioMode" xml:space="preserve">
+    <value>Visualizer Mode</value>
+  </data>
   <data name="MatrixBanner" xml:space="preserve">
     <value>Binäres Banner</value>
   </data>
@@ -548,8 +593,26 @@ Trotzdem fortfahren?</value>
   <data name="MatrixPicture" xml:space="preserve">
     <value>Bild</value>
   </data>
+  <data name="MatrixRunningText" xml:space="preserve">
+    <value>Running Text</value>
+  </data>
+  <data name="MatrixText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="MatrixTimeFormat" xml:space="preserve">
+    <value>Time Format</value>
+  </data>
+  <data name="MatrixDateFormat" xml:space="preserve">
+    <value>Date Format</value>
+  </data>
+  <data name="MatrixFlip" xml:space="preserve">
+    <value>Um 180° drehen</value>
+  </data>
   <data name="MaxRefreshTooltip" xml:space="preserve">
     <value>Maximale Wiederholrate für niedrigste Latenz</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>Mittel</value>
   </data>
   <data name="MinRefreshTooltip" xml:space="preserve">
     <value>60Hz um Strom zu sparen</value>
@@ -561,7 +624,7 @@ Trotzdem fortfahren?</value>
     <value>Minuten</value>
   </data>
   <data name="MouseAngleSnapping" xml:space="preserve">
-    <value>Mausglättung</value>
+    <value>Winkelausrichtung / Feineinstellung</value>
   </data>
   <data name="MouseAutoPowerOff" xml:space="preserve">
     <value>Automatisch abschalten nach</value>
@@ -583,6 +646,45 @@ Trotzdem fortfahren?</value>
   </data>
   <data name="MouseSynchronize" xml:space="preserve">
     <value>Maus synchronisieren</value>
+  </data>
+  <data name="HeadsetEqualizer" xml:space="preserve">
+    <value>Equalizer</value>
+  </data>
+  <data name="HeadsetMicrophoneType" xml:space="preserve">
+    <value>Mikrofon</value>
+  </data>
+  <data name="HeadsetMicBoom" xml:space="preserve">
+    <value>Bügel</value>
+  </data>
+  <data name="HeadsetMicInline" xml:space="preserve">
+    <value>Kabel</value>
+  </data>
+  <data name="HeadsetMicExternal" xml:space="preserve">
+    <value>Extern</value>
+  </data>
+  <data name="HeadsetNoiseReduction" xml:space="preserve">
+    <value>Rauschunterdrückung</value>
+  </data>
+  <data name="HeadsetSidetone" xml:space="preserve">
+    <value>Sidetone</value>
+  </data>
+  <data name="HeadsetVoicePrompt" xml:space="preserve">
+    <value>Sprache der Sprachansagen</value>
+  </data>
+  <data name="HeadsetAdaptiveAnc" xml:space="preserve">
+    <value>Adaptives ANC</value>
+  </data>
+  <data name="HeadsetAmbient" xml:space="preserve">
+    <value>Ambient</value>
+  </data>
+  <data name="HeadsetPromptSound" xml:space="preserve">
+    <value>Signalton</value>
+  </data>
+  <data name="Auto" xml:space="preserve">
+    <value>Auto</value>
+  </data>
+  <data name="MouseSyncWithAura" xml:space="preserve">
+    <value>Mit Laptop synchronisieren</value>
   </data>
   <data name="Multizone" xml:space="preserve">
     <value>Multi Zone</value>
@@ -614,11 +716,20 @@ Trotzdem fortfahren?</value>
   <data name="On" xml:space="preserve">
     <value>An</value>
   </data>
+  <data name="OnAlways" xml:space="preserve">
+    <value>Immer an</value>
+  </data>
+  <data name="OnBattery" xml:space="preserve">
+    <value>Im Akkubetrieb</value>
+  </data>
   <data name="OneZone" xml:space="preserve">
     <value>One Zone</value>
   </data>
   <data name="OpenGHelper" xml:space="preserve">
-    <value>G-Helper Fenster öffnen</value>
+    <value>M-Helper Fenster öffnen</value>
+  </data>
+  <data name="OptimalDisplayBrightness" xml:space="preserve">
+    <value>Optimale Bildschirmhelligkeit</value>
   </data>
   <data name="Optimized" xml:space="preserve">
     <value>Optimiert</value>
@@ -665,11 +776,20 @@ Trotzdem fortfahren?</value>
   <data name="Quit" xml:space="preserve">
     <value>Schließen</value>
   </data>
+  <data name="ReadLimits" xml:space="preserve">
+    <value>Limits lesen</value>
+  </data>
+  <data name="RearLight" xml:space="preserve">
+    <value>Rückbeleuchtung</value>
+  </data>
   <data name="Reset" xml:space="preserve">
     <value>Zurücksetzen</value>
   </data>
   <data name="RestartGPU" xml:space="preserve">
     <value>Ein Prozess verhindert den Wechsel in den Eco-Modus. dGPU neu starten? Fortfahren auf eigene Gefahr.</value>
+  </data>
+  <data name="RestartingNVServices" xml:space="preserve">
+    <value>Restarting NV Services...</value>
   </data>
   <data name="RPM" xml:space="preserve">
     <value>U/Min</value>
@@ -693,7 +813,7 @@ Trotzdem fortfahren?</value>
     <value>Screenpad-Helligkeit erhöhen</value>
   </data>
   <data name="Shutdown" xml:space="preserve">
-    <value>Herunterfahren</value>
+    <value>Ausschalten</value>
   </data>
   <data name="Silent" xml:space="preserve">
     <value>Leise</value>
@@ -740,6 +860,9 @@ Trotzdem fortfahren?</value>
   <data name="ToggleScreen" xml:space="preserve">
     <value>Bildschirm umschalten</value>
   </data>
+  <data name="ToggleTouchpad" xml:space="preserve">
+    <value>Toggle Touchpad</value>
+  </data>
   <data name="ToggleTouchscreen" xml:space="preserve">
     <value>Touchscreen umschalten</value>
   </data>
@@ -773,6 +896,12 @@ Trotzdem fortfahren?</value>
   <data name="VersionLabel" xml:space="preserve">
     <value>Version</value>
   </data>
+  <data name="VeryHigh" xml:space="preserve">
+    <value>Hoch+</value>
+  </data>
+  <data name="VeryLow" xml:space="preserve">
+    <value>Niedrig-</value>
+  </data>
   <data name="VibrationStrength" xml:space="preserve">
     <value>Vibrationsstärke</value>
   </data>
@@ -802,6 +931,9 @@ Trotzdem fortfahren?</value>
   </data>
   <data name="Donate" xml:space="preserve">
     <value>Spenden</value>
+  </data>
+  <data name="ThankYou" xml:space="preserve">
+    <value>Danke</value>
   </data>
   <data name="Legend" xml:space="preserve">
     <value>Legende</value>
@@ -867,7 +999,7 @@ Trotzdem fortfahren?</value>
     <value>Static</value>
   </data>
   <data name="SlashBatteryLevel" xml:space="preserve">
-    <value>Battery Level</value>
+    <value>Ladezustand</value>
   </data>
   <data name="IntervalOff" xml:space="preserve">
     <value>Interval Off</value>
@@ -876,9 +1008,120 @@ Trotzdem fortfahren?</value>
     <value>Interval {0}s</value>
   </data>
   <data name="DisableDynamicLighting" xml:space="preserve">
-    <value>Please disable Windows &gt; Dynamic Lighting</value>
+    <value>Bitte deaktivieren Sie Windows Dynamische Beleuchtung</value>
   </data>
   <data name="AmbientModeResources" xml:space="preserve">
-    <value>Ambient mode may increase resource usage</value>
+    <value>Ambient-Modus kann die Ressourcennutzung erhöhen</value>
+  </data>
+  <data name="MouseMotionSync" xml:space="preserve">
+    <value>Motion Sync</value>
+  </data>
+  <data name="MouseZoneMode" xml:space="preserve">
+    <value>Zone Mode</value>
+  </data>
+  <data name="DisablePCIeASPM" xml:space="preserve">
+    <value>PCIe-Link State Management deaktivieren (im Netzbetrieb)</value>
+  </data>
+  <data name="StopStartNVServices" xml:space="preserve">
+    <value>NVIDIA-Dienste je nach dGPU-Status stoppen/starten</value>
+  </data>
+  <data name="ClamshellModeTooltip" xml:space="preserve">
+    <value>Ruhezustand beim Schließen des Deckels deaktivieren, wenn am Netz und ein externer Monitor angeschlossen ist</value>
+  </data>
+  <data name="NVPlatformTooltip" xml:space="preserve">
+    <value>Stoppt NVIDIA-Dienste, wenn die dedizierte GPU deaktiviert ist,
+und startet sie automatisch neu, wenn die GPU aktiviert wird</value>
+  </data>
+  <data name="DisablePCIeASPMTooltip" xml:space="preserve">
+    <value>Verhindert, dass PCIe-Geräte in energiesparende Leerlaufzustände wechseln.
+Empfohlen, wenn zufällige Hänger oder nicht reagierende Hardware auftreten.</value>
+  </data>
+  <data name="DisableStandbyNetworking" xml:space="preserve">
+    <value>Netzwerk im Modern Standby deaktivieren</value>
+  </data>
+  <data name="DisableStandbyNetworkingTooltip" xml:space="preserve">
+    <value>Verhindert, dass Hintergrundaufgaben wie Windows Update
+den schlafenden Laptop aufheizen und den Akku entladen.</value>
+  </data>
+  <data name="Overlay" xml:space="preserve">
+    <value>Overlay</value>
+  </data>
+  <data name="OverlayChart" xml:space="preserve">
+    <value>Chart</value>
+  </data>
+  <data name="OverlayLabels" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="OverlayLoad" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="OverlayModeComplete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="OverlayModeFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="OverlayModeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>Overlay nur in Spielen</value>
+  </data>
+  <data name="OverlaySize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="OverlayTemperatures" xml:space="preserve">
+    <value>Temperatures</value>
+  </data>
+  <data name="OverlayTransparency" xml:space="preserve">
+    <value>Transparency</value>
+  </data>
+  <data name="Power" xml:space="preserve">
+    <value>Energie</value>
+  </data>
+  <data name="Animations" xml:space="preserve">
+    <value>Animationen</value>
+  </data>
+  <data name="SlashBootAnimation" xml:space="preserve">
+    <value>Start- und Herunterfahranimation</value>
+  </data>
+  <data name="SlashSleepAnimation" xml:space="preserve">
+    <value>Standby-Animation</value>
+  </data>
+  <data name="SlashLowBatteryAlert" xml:space="preserve">
+    <value>Warnung bei niedrigem Akkustand</value>
+  </data>
+  <data name="SlashBatteryIndicator" xml:space="preserve">
+    <value>Akkustand-Anzeige</value>
+  </data>
+  <data name="SlashDimOnLowBattery" xml:space="preserve">
+    <value>Bei niedrigem Akkustand dimmen</value>
+  </data>
+  <data name="SystemDefault" xml:space="preserve">
+    <value>Systemstandard</value>
+  </data>
+  <data name="AnimationPattern" xml:space="preserve">
+    <value>Animationsmuster</value>
+  </data>
+  <data name="Always" xml:space="preserve">
+    <value>Immer</value>
+  </data>
+  <data name="TestLayout" xml:space="preserve">
+    <value>Testlayout</value>
+  </data>
+  <data name="FillAll" xml:space="preserve">
+    <value>Alle füllen</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Tasten</value>
+  </data>
+  <data name="Animation" xml:space="preserve">
+    <value>Animation</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>Hintergrund</value>
+  </data>
+  <data name="AmbientBacklight" xml:space="preserve">
+    <value>Umgebungslichtsensor</value>
   </data>
 </root>

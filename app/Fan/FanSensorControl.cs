@@ -22,13 +22,17 @@ namespace GHelper.Fan
         static System.Timers.Timer timer = default!;
 
         static int[] _fanMax = InitFanMax();
+        static int[] _fanMin = GetDefaultMin();
         static bool _fanRpm = AppConfig.IsNotFalse("fan_rpm");
 
         public FanSensorControl(Fans fansForm)
         {
             this.fansForm = fansForm;
+            bool calibrating = timer is not null && timer.Enabled;
+            timer?.Dispose();
             timer = new System.Timers.Timer(1000);
             timer.Elapsed += Timer_Elapsed;
+            timer.Enabled = calibrating;
         }
 
         static int[] InitFanMax()
@@ -75,6 +79,14 @@ namespace GHelper.Fan
             return new int[3] { DEFAULT_FAN_MAX, DEFAULT_FAN_MAX, DEFAULT_FAN_MAX };
         }
 
+        static int[] GetDefaultMin()
+        {
+            if (AppConfig.ContainsModel("GA403")) return new int[3] { 22, 22, 22 };
+            if (AppConfig.ContainsModel("GU605")) return new int[3] { 22, 22, 22 };
+            if (AppConfig.ContainsModel("HN7306")) return new int[3] { 22, 22, 22 };
+            return new int[3] { DEFAULT_FAN_MIN, DEFAULT_FAN_MIN, DEFAULT_FAN_MIN };
+        }
+
         public static int GetFanMax(AsusFan device)
         {
             if (device == AsusFan.XGM) return XGM_FAN_MAX;
@@ -83,6 +95,12 @@ namespace GHelper.Fan
                 SetFanMax(device, DEFAULT_FAN_MAX);
 
             return _fanMax[(int)device];
+        }
+
+        public static int GetFanMin(AsusFan device)
+        {
+            if (device == AsusFan.XGM) return DEFAULT_FAN_MIN;
+            return _fanMin[(int)device];
         }
 
         public static void SetFanMax(AsusFan device, int value)
@@ -111,9 +129,9 @@ namespace GHelper.Fan
             if (value > GetFanMax(device) && value <= INADEQUATE_MAX) SetFanMax(device, value);
 
             if (fanRpm)
-                return Properties.Strings.FanSpeed + ": " + (value * 100).ToString() + "RPM";
+                return (value * 100).ToString() + "RPM";
             else
-                return Properties.Strings.FanSpeed + ": " + Math.Min(Math.Round((float)value / GetFanMax(device) * 100), 100).ToString() + "%"; // relatively to max RPM
+                return Math.Min(Math.Round((float)value / GetFanMax(device) * 100), 100).ToString() + "%"; // relatively to max RPM
         }
 
         public void StartCalibration()

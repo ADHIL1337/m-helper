@@ -5,13 +5,14 @@ using GHelper.Gpu;
 using GHelper.Helpers;
 using GHelper.Input;
 using GHelper.Mode;
+using GHelper.Overlay;
 using GHelper.Peripherals;
 using GHelper.USB;
 using Microsoft.Win32;
-using Ryzen;
 using System.Diagnostics;
 using System.Globalization;
 using System.Reflection;
+using System.Text;
 using static NativeMethods;
 
 namespace GHelper
@@ -19,63 +20,77 @@ namespace GHelper
 
     static class Program
     {
-        public static NotifyIcon trayIcon = new NotifyIcon
-        {
-            Text = "G-Helper",
-            Icon = Properties.Resources.standard,
-            Visible = true
-        };
-
+        public static NotifyIcon trayIcon;
         public static AsusACPI acpi;
 
-        public static SettingsForm settingsForm = new SettingsForm();
+        public static SettingsForm settingsForm;
 
-        public static ModeControl modeControl = new ModeControl();
-        public static GPUModeControl gpuControl = new GPUModeControl(settingsForm);
-        public static AllyControl allyControl = new AllyControl(settingsForm);
-        public static ClamshellModeControl clamshellControl = new ClamshellModeControl();
+        public static ModeControl modeControl;
+        public static GPUModeControl gpuControl;
+        public static AllyControl allyControl;
+        public static ClamshellModeControl clamshellControl;
 
-        public static ToastForm toast = new ToastForm();
+        public static ToastForm toast;
 
-        public static IntPtr unRegPowerNotify, unRegPowerNotifyLid;
+        public static HardwareOverlay? hardwareOverlay;
+
+        public static IntPtr unRegPowerNotify, unRegPowerNotifyLid, unRegPowerNotifyEnergy, unRegSuspendResume;
+        public static int WM_TASKBARCREATED = 0;
 
         private static long lastAuto;
-        private static long lastTheme;
+        private static readonly object autoLock = new();
 
         public static InputDispatcher? inputDispatcher;
-
-        private static PowerLineStatus isPlugged = SystemInformation.PowerStatus.PowerLineStatus;
 
         // The main entry point for the application
         public static void Main(string[] args)
         {
+            Application.SetHighDpiMode(HighDpiMode.SystemAware);
+
+            AppDomain.CurrentDomain.UnhandledException += (s, e) => Logger.WriteLine("Unhandled: " + e.ExceptionObject);
+            TaskScheduler.UnobservedTaskException += (s, e) => { Logger.WriteLine("Unobserved: " + e.Exception); e.SetObserved(); };
 
             string action = "";
             if (args.Length > 0) action = args[0];
 
             if (action == "charge")
             {
-                BatteryLimit();
-                InputDispatcher.StartupBacklight();
-                Application.Exit();
+                Charge();
                 return;
             }
 
             string language = AppConfig.GetString("language");
-
-            if (language != null && language.Length > 0)
-                Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo(language);
-            else
+            try
             {
-                var culture = CultureInfo.CurrentUICulture;
-                if (culture.ToString() == "kr") culture = CultureInfo.GetCultureInfo("ko");
-                Thread.CurrentThread.CurrentUICulture = culture;
+                if (language != null && language.Length > 0)
+                    Thread.CurrentThread.CurrentUICulture = CultureInfo.GetCultureInfo(language);
+                else
+                {
+                    var culture = CultureInfo.CurrentUICulture;
+                    if (culture.ToString() == "kr") culture = CultureInfo.GetCultureInfo("ko");
+                    Thread.CurrentThread.CurrentUICulture = culture;
+                }
+            } catch
+            {
+                Logger.WriteLine("Unknown Language: " + language);
             }
 
-            ProcessHelper.CheckAlreadyRunning();
-
-            Logger.WriteLine("------------");
+            Logger.WriteLine("----------------------");
             Logger.WriteLine("App launched: " + AppConfig.GetModel() + " :" + Assembly.GetExecutingAssembly().GetName().Version.ToString() + CultureInfo.CurrentUICulture + (ProcessHelper.IsUserAdministrator() ? "." : ""));
+
+            settingsForm = new SettingsForm();
+            modeControl = new ModeControl();
+            gpuControl = new GPUModeControl(settingsForm);
+            allyControl = new AllyControl(settingsForm);
+            clamshellControl = new ClamshellModeControl();
+            toast = new ToastForm();
+
+            hardwareOverlay = new HardwareOverlay();
+
+            ProcessHelper.CheckAlreadyRunning();
+            ProcessHelper.SetPriority();
+
+            CleanupLegacyFiles();
 
             var startCount = AppConfig.Get("start_count") + 1;
             AppConfig.Set("start_count", startCount);
@@ -83,7 +98,7 @@ namespace GHelper
 
             acpi = new AsusACPI();
 
-            if (!acpi.IsConnected() && AppConfig.IsASUS())
+            if (!acpi.IsConnected() && AppConfig.IsASUS() && !AppConfig.IsDesktop())
             {
                 DialogResult dialogResult = MessageBox.Show(Properties.Strings.ACPIError, Properties.Strings.StartupError, MessageBoxButtons.YesNo);
                 if (dialogResult == DialogResult.Yes)
@@ -95,23 +110,45 @@ namespace GHelper
                 return;
             }
 
-            ProcessHelper.KillByName("ASUSSmartDisplayControl");
+            ProcessHelper.KillSmartDisplayControl();
+            AsusService.StopOnStartup();
 
             Application.EnableVisualStyles();
 
             HardwareControl.RecreateGpuControl();
-            RyzenControl.Init();
 
+            trayIcon = new NotifyIcon
+            {
+                Text = "M-Helper",
+                Icon = Properties.Resources.standard,
+                Visible = true
+            };
+
+            var trayRetry = new System.Windows.Forms.Timer { Interval = 5000 };
+            trayRetry.Tick += (_, _) => { trayRetry.Dispose(); trayIcon.Visible = false; trayIcon.Visible = true; };
+            trayRetry.Start();
+
+            WM_TASKBARCREATED = RegisterWindowMessage("TaskbarCreated");
+            Logger.WriteLine($"Tray Icon: {trayIcon.Visible} | {WM_TASKBARCREATED}");
+
+            Modes.InitFullSpeed();
+            settingsForm.SetContextMenu();
             trayIcon.MouseClick += TrayIcon_MouseClick;
+            trayIcon.MouseMove += TrayIcon_MouseMove;
+
 
             inputDispatcher = new InputDispatcher();
 
             settingsForm.InitAura();
             settingsForm.InitMatrix();
 
-            gpuControl.InitXGM();
+            ScreenControl.InitScreen();
+
+            Intel.IntelCpu.CheckLastRun(); // before anything is auto applied
 
             SetAutoModes(init: true);
+
+            powerSettleTimer.Elapsed += OnPowerSettled;
 
             // Subscribing for system power change events
             SystemEvents.PowerModeChanged += SystemEvents_PowerModeChanged;
@@ -126,9 +163,17 @@ namespace GHelper
             // Subscribing for monitor power on events
             unRegPowerNotify = NativeMethods.RegisterPowerSettingNotification(settingsForm.Handle, PowerSettingGuid.ConsoleDisplayState, NativeMethods.DEVICE_NOTIFY_WINDOW_HANDLE);
             unRegPowerNotifyLid = NativeMethods.RegisterPowerSettingNotification(settingsForm.Handle, PowerSettingGuid.LIDSWITCH_STATE_CHANGE, NativeMethods.DEVICE_NOTIFY_WINDOW_HANDLE);
+            unRegPowerNotifyEnergy = NativeMethods.RegisterPowerSettingNotification(settingsForm.Handle, PowerSettingGuid.EnergySaverStatus, NativeMethods.DEVICE_NOTIFY_WINDOW_HANDLE);
+            unRegSuspendResume = NativeMethods.RegisterSuspendResumeNotification(settingsForm.Handle, NativeMethods.DEVICE_NOTIFY_WINDOW_HANDLE);
 
 
-            Task task = Task.Run((Action)PeripheralsProvider.DetectAllAsusMice);
+            Task task = Task.Run(() =>
+            {
+                PeripheralsProvider.DetectAllAsusMice();
+                PeripheralsProvider.DetectAllAsusKeyboards();
+                PeripheralsProvider.DetectAllAsusHeadsets();
+                Peripherals.Mouse.Models.StrixArion.Detect();
+            });
             PeripheralsProvider.RegisterForDeviceEvents();
 
             if (Environment.CurrentDirectory.Trim('\\') == Application.StartupPath.Trim('\\') || action.Length > 0)
@@ -142,12 +187,16 @@ namespace GHelper
                     Startup.ReScheduleAdmin();
                     settingsForm.FansToggle();
                     break;
+                case "battery":
+                    Startup.ReScheduleAdmin();
+                    break;
+                case "battery_full":
+                    Startup.ReScheduleAdmin();
+                    BatteryControl.SetBatteryLimitFull();
+                    break;
                 case "gpu":
                     Startup.ReScheduleAdmin();
                     settingsForm.FansToggle(1);
-                    break;
-                case "gpurestart":
-                    gpuControl.RestartGPU(false);
                     break;
                 case "services":
                     settingsForm.extraForm = new Extra();
@@ -170,47 +219,70 @@ namespace GHelper
                     });
                     break;
                 default:
-                    Startup.StartupCheck();
+                    Task.Run(Startup.StartupCheck);
                     break;
             }
 
-            Application.Run();
+            Task.Run(() =>
+            {
+                settingsForm.VisualiseArmoury(AsusService.IsArmouryRunning());
+            });
 
+            if (AppConfig.IsOverlay())
+                hardwareOverlay?.StartOverlay();
+
+            Application.ApplicationExit += OnExit;
+            Application.Run();
         }
 
 
         private static void SystemEvents_SessionEnding(object sender, SessionEndingEventArgs e)
         {
+            Intel.IntelCpu.Confirm();
             gpuControl.StandardModeFix();
+            modeControl.ShutdownReset();
             BatteryControl.AutoBattery();
             InputDispatcher.ShutdownStatusLed();
+            XGM.NotifyShutdown();
         }
 
         private static void SystemEvents_SessionSwitch(object sender, SessionSwitchEventArgs e)
         {
-            if (e.Reason == SessionSwitchReason.SessionLogon || e.Reason == SessionSwitchReason.SessionUnlock)
+            if (e.Reason == SessionSwitchReason.SessionLogon || e.Reason == SessionSwitchReason.SessionUnlock || e.Reason == SessionSwitchReason.ConsoleConnect)
             {
                 Logger.WriteLine("Session:" + e.Reason.ToString());
-                ScreenControl.AutoScreen();
+                ProcessHelper.KillSmartDisplayControl();
+                bool wasLocked = Aura.sessionLock;
+                Aura.sessionLock = false;
+                if (!AppConfig.Is("skip_aura")) Aura.ApplyAura();
+                Task.Delay(2000).ContinueWith(_ =>
+                {
+                    ScreenControl.AutoScreen();
+                    if (!wasLocked) return;
+                    if (Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastAuto) < 10000) return;
+                    modeControl.AutoCPUTemp();
+                });
+            }
+            if (e.Reason == SessionSwitchReason.SessionLock)
+            {
+                Logger.WriteLine("Session:" + e.Reason.ToString());
+                Aura.sessionLock = true;
             }
         }
 
         static void SystemEvents_UserPreferenceChanged(object sender, UserPreferenceChangedEventArgs e)
         {
 
-            if (Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastTheme) < 2000) return;
-
             switch (e.Category)
             {
                 case UserPreferenceCategory.General:
-                    bool changed = settingsForm.InitTheme();
-                    settingsForm.VisualiseIcon();
+                    if (!settingsForm.InitTheme()) return;
 
-                    if (changed)
-                    {
-                        Debug.WriteLine("Theme Changed");
-                        lastTheme = DateTimeOffset.Now.ToUnixTimeMilliseconds();
-                    }
+                    Debug.WriteLine("Theme Changed");
+                    settingsForm.InitContextMenuTheme();
+                    settingsForm.VisualiseIcon(true);
+                    settingsForm.VisualiseFnLock();
+                    settingsForm.VisualiseBatteryFull();
 
                     if (settingsForm.fansForm is not null && settingsForm.fansForm.Text != "")
                         settingsForm.fansForm.InitTheme();
@@ -235,12 +307,18 @@ namespace GHelper
 
         public static bool SetAutoModes(bool powerChanged = false, bool init = false, bool wakeup = false)
         {
+            int skipDelay = wakeup ? 10000 : 3000;
 
-            if (Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastAuto) < 3000) return false;
-            lastAuto = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            if (init) gpuControl.CaptureNvBootState();
 
-            isPlugged = SystemInformation.PowerStatus.PowerLineStatus;
-            Logger.WriteLine("AutoSetting for " + isPlugged.ToString());
+            lock (autoLock)
+            {
+                if (Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastAuto) < skipDelay) return false;
+                lastAuto = DateTimeOffset.Now.ToUnixTimeMilliseconds();
+            }
+
+            currentSource = ReadPowerSource();
+            Logger.WriteLine("AutoSetting for " + SystemInformation.PowerStatus.PowerLineStatus.ToString());
 
             BatteryControl.AutoBattery(init);
             if (init) InputDispatcher.InitScreenpad();
@@ -248,18 +326,15 @@ namespace GHelper
             ScreenControl.InitOptimalBrightness();
 
             inputDispatcher.Init();
+            //HardwareControl.ReadSensors(true);
 
             modeControl.AutoPerformance(powerChanged);
 
-            bool switched = gpuControl.AutoGPUMode();
-
-            if (!switched)
-            {
-                gpuControl.InitGPUMode();
-                ScreenControl.AutoScreen();
-            }
-
-            settingsForm.matrixControl.SetDevice(true);
+            if (powerChanged) settingsForm.matrixControl.SetMatrix(true);
+            else settingsForm.matrixControl.SetDevice(true);
+            InputDispatcher.InitStatusLed();
+            if (init) NumberPad.Init();
+            XGM.Init();
 
             if (AppConfig.IsAlly())
             {
@@ -270,34 +345,93 @@ namespace GHelper
                 InputDispatcher.AutoKeyboard();
             }
 
+            bool switched = gpuControl.AutoGPUMode(delay: 1000);
+            if (!switched)
+            {
+                gpuControl.InitGPUMode();
+                if (init) gpuControl.CheckStandardHalfState();
+                ScreenControl.AutoScreen();
+            }
+
             ScreenControl.InitMiniled();
-            InputDispatcher.InitStatusLed();
-            XGM.InitLight();
             VisualControl.InitBrightness();
 
             return true;
         }
 
+        public enum PowerSource { Battery, Barrel, USBC }
+
+        public static PowerSource currentSource = PowerSource.Battery;
+        private static PowerLineStatus lastLineStatus = SystemInformation.PowerStatus.PowerLineStatus;
+        private static readonly System.Timers.Timer powerSettleTimer = new() { AutoReset = false };
+
+        public static PowerSource ReadPowerSource()
+        {
+            if (SystemInformation.PowerStatus.PowerLineStatus != PowerLineStatus.Online)
+                return PowerSource.Battery;
+
+            int chargerMode = acpi?.DeviceGet(AsusACPI.ChargerMode) ?? 0;
+            if (chargerMode > 0 && (chargerMode & AsusACPI.ChargerBarrel) == 0)
+                return PowerSource.USBC;
+
+            return PowerSource.Barrel;
+        }
+
+        public static bool usbcProfile = AppConfig.Is("usbc_profile");
+
+        public static int PerformanceKey() =>
+            usbcProfile ? (int)ReadPowerSource() : (int)SystemInformation.PowerStatus.PowerLineStatus;
+
+        public static void SchedulePowerCheck()
+        {
+            if (AppConfig.Is("disable_power_event")) return;
+            powerSettleTimer.Interval = Math.Max(AppConfig.Get("charger_delay"), 2000);
+            powerSettleTimer.Stop();
+            powerSettleTimer.Start();
+        }
+
+        private static void OnPowerSettled(object? sender, System.Timers.ElapsedEventArgs e)
+        {
+            PowerSource source = ReadPowerSource();
+            if (source == currentSource) return;
+
+            Logger.WriteLine($"Power source: {currentSource} -> {source}");
+            currentSource = source;
+            SetAutoModes(powerChanged: true);
+        }
+
+        public static void OnChargerEvent() => SchedulePowerCheck();
+
         private static void SystemEvents_PowerModeChanged(object sender, PowerModeChangedEventArgs e)
         {
-            Logger.WriteLine($"Power Mode {e.Mode}: {SystemInformation.PowerStatus.PowerLineStatus}");
             if (e.Mode == PowerModes.Suspend)
             {
                 Logger.WriteLine("Power Mode Changed:" + e.Mode.ToString());
-                gpuControl.StandardModeFix(true);
+                gpuControl.StandardModeFix();
+                modeControl.ShutdownReset();
                 InputDispatcher.ShutdownStatusLed();
+                XGM.NotifyShutdown();
+                return;
             }
 
-            int delay = AppConfig.Get("charger_delay");
-            if (delay > 0)
+            PowerLineStatus status = SystemInformation.PowerStatus.PowerLineStatus;
+            if (status != lastLineStatus)
             {
-                Logger.WriteLine($"Charger Delay: {delay}");
-                Thread.Sleep(delay);
+                lastLineStatus = status;
+                Logger.WriteLine($"Power Mode {e.Mode}: {status}");
             }
 
-            if (SystemInformation.PowerStatus.PowerLineStatus == isPlugged) return;
-            if (AppConfig.Is("disable_power_event")) return;
-            SetAutoModes(true);
+            SchedulePowerCheck();
+
+            // Intel MSRs are lost on sleep
+            if (e.Mode == PowerModes.Resume && Intel.IntelCpu.IsTarget)
+                Task.Delay(5000).ContinueWith(_ => { modeControl.AutoFans(); modeControl.AutoPower(); Intel.MsiKeyboard.ApplySaved(); });
+        }
+
+        public static bool IsTaskbarTop()
+        {
+            var rect = new Helpers.RECT();
+            return User32.GetWindowRect(Helpers.NativeMethods.FindWindow("Shell_TrayWnd", null), ref rect) && rect.top <= 0 && rect.right - rect.left > rect.bottom - rect.top;
         }
 
         public static void SettingsToggle(bool checkForFocus = true, bool trayClick = false)
@@ -320,19 +454,21 @@ namespace GHelper
                 var screen = Screen.PrimaryScreen;
                 if (screen is null) screen = Screen.FromControl(settingsForm);
 
+                settingsForm.WindowState = FormWindowState.Normal;
+
                 settingsForm.Location = screen.WorkingArea.Location;
-                settingsForm.Left = screen.WorkingArea.Width - 10 - settingsForm.Width;
-                settingsForm.Top = screen.WorkingArea.Height - 10 - settingsForm.Height;
+                settingsForm.Left = screen.WorkingArea.Right - 10 - settingsForm.Width;
+                settingsForm.Top = IsTaskbarTop() ? screen.WorkingArea.Top + 10 : screen.WorkingArea.Bottom - 10 - settingsForm.Height;
 
                 settingsForm.Show();
                 settingsForm.ShowAll();
 
-                settingsForm.Left = screen.WorkingArea.Width - 10 - settingsForm.Width;
+                settingsForm.Left = screen.WorkingArea.Right - 10 - settingsForm.Width;
 
                 if (AppConfig.IsAlly())
                     settingsForm.Top = Math.Max(10, screen.Bounds.Height - 110 - settingsForm.Height);
                 else
-                    settingsForm.Top = screen.WorkingArea.Height - 10 - settingsForm.Height;
+                    settingsForm.Top = IsTaskbarTop() ? screen.WorkingArea.Top + 10 : screen.WorkingArea.Bottom - 10 - settingsForm.Height;
 
                 settingsForm.VisualiseGPUMode();
             }
@@ -345,36 +481,91 @@ namespace GHelper
 
         }
 
-
+        static void TrayIcon_MouseMove(object? sender, MouseEventArgs e)
+        {
+            settingsForm.RefreshSensors();
+        }
 
         static void OnExit(object sender, EventArgs e)
         {
-            trayIcon.Visible = false;
+            Intel.IntelCpu.Confirm();
+            if (trayIcon is not null)
+            {
+                trayIcon.Visible = false;
+                trayIcon.Dispose();
+            }
+
             PeripheralsProvider.UnregisterForDeviceEvents();
             clamshellControl.UnregisterDisplayEvents();
             NativeMethods.UnregisterPowerSettingNotification(unRegPowerNotify);
             NativeMethods.UnregisterPowerSettingNotification(unRegPowerNotifyLid);
-            Application.Exit();
+            NativeMethods.UnregisterPowerSettingNotification(unRegPowerNotifyEnergy);
+            NativeMethods.UnregisterSuspendResumeNotification(unRegSuspendResume);
         }
 
-        static void BatteryLimit()
+        static void Charge()
         {
+            if (AppConfig.IsZ13())
+            {
+                AsusHid.Write([
+                    Encoding.ASCII.GetBytes("]ASUS Tech.Inc."),
+                    [AsusHid.AURA_ID, 0xC0, 0x03, 0x01]
+                ], "Init");
+            }
+
             try
             {
                 int limit = AppConfig.Get("charge_limit");
-                if (limit > 0 && limit < 100)
+                acpi = new AsusACPI();
+                if (limit > 0 && limit < 100 && Battery.MsiBattery.IsTarget)
+                {
+                    Battery.MsiBattery.SetLimit(limit);
+                }
+                else if (limit > 0 && limit < 100)
                 {
                     Logger.WriteLine($"------- Startup Battery Limit {limit} -------");
-                    ProcessHelper.StartEnableService("ATKWMIACPIIO", false);
-                    Logger.WriteLine($"Connecting to ACPI");
-                    acpi = new AsusACPI();
-                    Logger.WriteLine($"Setting Limit");
-                    acpi.DeviceSet(AsusACPI.BatteryLimit, limit, "Limit");
+                    if (acpi.IsConnected()) acpi.DeviceSet(AsusACPI.BatteryLimit, limit, "Limit");
+                    else AsusACPI.DeviceSetWmi(AsusACPI.BatteryLimit, limit);
                 }
+                if (acpi.IsConnected()) Logger.WriteLine("Startup Eco flag : " + acpi.DeviceGet(AsusACPI.GPUEco));
             }
             catch (Exception ex)
             {
                 Logger.WriteLine("Startup Battery Limit Error: " + ex.Message);
+            }
+
+            try
+            {
+                InputDispatcher.StartupBacklight();
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteLine($"Startup Backlight: {ex.Message}");
+            }
+
+            Application.Exit();
+        }
+
+        static void CleanupLegacyFiles()
+        {
+            string appDir = Path.GetDirectoryName(Application.ExecutablePath) ?? "";
+            string[] legacyFiles = ["WinRing0x64.sys", "WinRing0x64.dll"];
+
+            foreach (string fileName in legacyFiles)
+            {
+                string filePath = Path.Combine(appDir, fileName);
+                if (File.Exists(filePath))
+                {
+                    try
+                    {
+                        File.Delete(filePath);
+                        Logger.WriteLine($"Deleted legacy file: {fileName}");
+                    }
+                    catch (Exception ex)
+                    {
+                        Logger.WriteLine($"Failed to delete legacy file {fileName}: {ex.Message}");
+                    }
+                }
             }
         }
 

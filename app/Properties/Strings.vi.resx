@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -135,6 +135,9 @@
   <data name="AlertDGPUTitle" xml:space="preserve">
     <value>Chế độ Tiết kiệm</value>
   </data>
+  <data name="AlertExternalDisplay" xml:space="preserve">
+    <value>Looks like external screen is connected to GPU, disable GPU anyway?</value>
+  </data>
   <data name="AlertUltimateOff" xml:space="preserve">
     <value>Chuyển sang Chế độ Tối thượng cần phải khởi động lại</value>
   </data>
@@ -147,6 +150,9 @@
   <data name="AllyController" xml:space="preserve">
     <value>Bộ điều khiển Ally</value>
   </data>
+  <data name="AnimationDirection" xml:space="preserve">
+    <value>Hướng hoạt ảnh</value>
+  </data>
   <data name="AnimationSpeed" xml:space="preserve">
     <value>Tốc độ</value>
   </data>
@@ -157,13 +163,13 @@
     <value>Chương trình đã chạy</value>
   </data>
   <data name="AppAlreadyRunningText" xml:space="preserve">
-    <value>G-Helper đã chạy. Hãy kiểm tra khay hệ thống</value>
+    <value>M-Helper đã chạy. Hãy kiểm tra khay hệ thống</value>
   </data>
   <data name="Apply" xml:space="preserve">
     <value>Áp dụng</value>
   </data>
   <data name="ApplyFanCurve" xml:space="preserve">
-    <value>Áp dụng Đường cong quạt tuỳ chỉnh</value>
+    <value>Áp dụng Đường cong quạt</value>
   </data>
   <data name="ApplyPowerLimits" xml:space="preserve">
     <value>Áp dụng Giới hạn công suất</value>
@@ -172,7 +178,7 @@
     <value>Tự động điều chỉnh Kế hoạch nguồn của Windows</value>
   </data>
   <data name="APUMemory" xml:space="preserve">
-    <value>Bộ nhớ chuyển cho GPU</value>
+    <value>Bộ nhớ chuyển cho iGPU</value>
   </data>
   <data name="AsusServicesRunning" xml:space="preserve">
     <value>Dịch vụ Asus đang chạy</value>
@@ -262,7 +268,7 @@
     <value>Tắt</value>
   </data>
   <data name="BacklightTimeout" xml:space="preserve">
-    <value>Số giây để tắt đèn nền bàn phím(khi dùng pin)</value>
+    <value>Backlight timeout plugged / on battery</value>
   </data>
   <data name="BacklightTimeoutBattery" xml:space="preserve">
     <value>Số giây để tắt đèn nền bàn phím(khi dùng pin)</value>
@@ -272,6 +278,9 @@
   </data>
   <data name="Balanced" xml:space="preserve">
     <value>Cân bằng</value>
+  </data>
+  <data name="Battery" xml:space="preserve">
+    <value>Pin</value>
   </data>
   <data name="BatteryCharge" xml:space="preserve">
     <value>Sạc</value>
@@ -303,6 +312,12 @@
   <data name="BootSound" xml:space="preserve">
     <value>Tiếng ROG khi bật máy</value>
   </data>
+  <data name="BacklightDown" xml:space="preserve">
+    <value>Backlight Down</value>
+  </data>
+  <data name="BacklightUp" xml:space="preserve">
+    <value>Backlight Up</value>
+  </data>
   <data name="Brightness" xml:space="preserve">
     <value>Độ sáng</value>
   </data>
@@ -321,6 +336,9 @@
   <data name="Charging" xml:space="preserve">
     <value>Đang sạc</value>
   </data>
+  <data name="ClampToGrid" xml:space="preserve">
+    <value>Bám lưới</value>
+  </data>
   <data name="Color" xml:space="preserve">
     <value>Màu</value>
   </data>
@@ -332,6 +350,9 @@
   </data>
   <data name="CPUBoost" xml:space="preserve">
     <value>Tăng tốc CPU</value>
+  </data>
+  <data name="CPUCoresConfiguration" xml:space="preserve">
+    <value>Cấu hình lõi CPU</value>
   </data>
   <data name="Custom" xml:space="preserve">
     <value>Tuỳ chỉnh</value>
@@ -369,9 +390,6 @@
   <data name="EcoMode" xml:space="preserve">
     <value>Tiết kiệm</value>
   </data>
-  <data name="EnableGPUOnShutdown" xml:space="preserve">
-    <value>Khởi chạy GPU khi máy tắt (tránh vấn đề khi chạy chế độ Eco)</value>
-  </data>
   <data name="EnableOptimusText" xml:space="preserve">
     <value>Vô hiệu hóa GPU rời bằng cách chuyển sang chế độ Eco trong khi chế độ màn hình trong NVIDIA Control Panel chưa được đổi thành Optimus có thể gây ra lỗi điều chỉnh độ sáng cho đến khi khởi động lại.
 
@@ -383,6 +401,9 @@ Bạn có muốn tiếp tục không?</value>
   <data name="EnergySettings" xml:space="preserve">
     <value>Các chế độ năng lượng</value>
   </data>
+  <data name="EnhancedVibration" xml:space="preserve">
+    <value>Enhanced Vibration</value>
+  </data>
   <data name="Export" xml:space="preserve">
     <value>Xuất cấu hình ra file</value>
   </data>
@@ -392,11 +413,17 @@ Bạn có muốn tiếp tục không?</value>
   <data name="ExtraSettings" xml:space="preserve">
     <value>Cài đặt bổ sung</value>
   </data>
+  <data name="ExtremeLowMotionBlur" xml:space="preserve">
+    <value>Extreme Low Motion Blur</value>
+  </data>
   <data name="FactoryDefaults" xml:space="preserve">
     <value>Đặt về mặc định</value>
   </data>
   <data name="FanCurves" xml:space="preserve">
     <value>Chế độ Quạt</value>
+  </data>
+  <data name="FanDragAll" xml:space="preserve">
+    <value>Giữ SHIFT để kéo tất cả các điểm cùng lúc</value>
   </data>
   <data name="FanProfileCPU" xml:space="preserve">
     <value>Cấu hình Quạt CPU</value>
@@ -430,6 +457,9 @@ Bạn có muốn tiếp tục không?</value>
   </data>
   <data name="FnLockOn" xml:space="preserve">
     <value>Bật khóa Fn</value>
+  </data>
+  <data name="WinLockToggle" xml:space="preserve">
+    <value>Win-Lock Toggle</value>
   </data>
   <data name="GPUBoost" xml:space="preserve">
     <value>Tăng tốc năng động</value>
@@ -465,10 +495,16 @@ Bạn có muốn tiếp tục không?</value>
     <value>Nhiệt độ đích</value>
   </data>
   <data name="HibernateAfter" xml:space="preserve">
-    <value>Minutes till Hibernation in sleep on battery (0 - OFF)</value>
+    <value>Time to hibernate in sleep on battery</value>
   </data>
   <data name="High" xml:space="preserve">
     <value>Cao</value>
+  </data>
+  <data name="HysteresisDown" xml:space="preserve">
+    <value>Trễ giảm</value>
+  </data>
+  <data name="HysteresisUp" xml:space="preserve">
+    <value>Trễ tăng</value>
   </data>
   <data name="ImageRotation" xml:space="preserve">
     <value>Xoay Hình Ảnh</value>
@@ -476,11 +512,17 @@ Bạn có muốn tiếp tục không?</value>
   <data name="Import" xml:space="preserve">
     <value>Nhập cấu hình từ file</value>
   </data>
+  <data name="InstallPawnIODriver" xml:space="preserve">
+    <value>Cài đặt driver PawnIO (pawnio.eu)</value>
+  </data>
   <data name="KeyBindings" xml:space="preserve">
     <value>Tổ hợp phím</value>
   </data>
   <data name="Keyboard" xml:space="preserve">
     <value>Bàn phím</value>
+  </data>
+  <data name="KeystoneSound" xml:space="preserve">
+    <value>Âm thanh Keystone</value>
   </data>
   <data name="KillGpuApps" xml:space="preserve">
     <value>Ngưng tất cả app dùng GPU khi đổi sang chế độ Eco</value>
@@ -492,7 +534,7 @@ Bạn có muốn tiếp tục không?</value>
     <value>Bàn phím Laptop</value>
   </data>
   <data name="LaptopScreen" xml:space="preserve">
-    <value>Màn hình Laptop</value>
+    <value>Màn hình</value>
   </data>
   <data name="LEDStatusIndicators" xml:space="preserve">
     <value>Đèn báo LED</value>
@@ -524,6 +566,9 @@ Bạn có muốn tiếp tục không?</value>
   <data name="MatrixAudio" xml:space="preserve">
     <value>Sóng nhạc</value>
   </data>
+  <data name="MatrixAudioMode" xml:space="preserve">
+    <value>Visualizer Mode</value>
+  </data>
   <data name="MatrixBanner" xml:space="preserve">
     <value>Nhị phân</value>
   </data>
@@ -548,8 +593,26 @@ Bạn có muốn tiếp tục không?</value>
   <data name="MatrixPicture" xml:space="preserve">
     <value>Hình ảnh</value>
   </data>
+  <data name="MatrixRunningText" xml:space="preserve">
+    <value>Running Text</value>
+  </data>
+  <data name="MatrixText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="MatrixTimeFormat" xml:space="preserve">
+    <value>Time Format</value>
+  </data>
+  <data name="MatrixDateFormat" xml:space="preserve">
+    <value>Date Format</value>
+  </data>
+  <data name="MatrixFlip" xml:space="preserve">
+    <value>Xoay 180°</value>
+  </data>
   <data name="MaxRefreshTooltip" xml:space="preserve">
     <value>Tần số quét tối đa để có độ trễ thấp</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>Vừa</value>
   </data>
   <data name="MinRefreshTooltip" xml:space="preserve">
     <value>Tần số quét 60Hz để tiết kiệm pin</value>
@@ -558,13 +621,13 @@ Bạn có muốn tiếp tục không?</value>
     <value>Phút</value>
   </data>
   <data name="Minutes" xml:space="preserve">
-    <value>Minutes</value>
+    <value>Phút</value>
   </data>
   <data name="MouseAngleSnapping" xml:space="preserve">
-    <value>Angle Snapping</value>
+    <value>Khóa góc / Tinh chỉnh</value>
   </data>
   <data name="MouseAutoPowerOff" xml:space="preserve">
-    <value>Auto Power Off After</value>
+    <value>Tự động tắt nguồn sau</value>
   </data>
   <data name="MouseButtonResponse" xml:space="preserve">
     <value>Button Response</value>
@@ -576,13 +639,52 @@ Bạn có muốn tiếp tục không?</value>
     <value>Lift Off Distance</value>
   </data>
   <data name="MouseLowBatteryWarning" xml:space="preserve">
-    <value>Low Battery Warning at</value>
+    <value>Cảnh báo pin yếu ở</value>
   </data>
   <data name="MousePerformance" xml:space="preserve">
     <value>Performance</value>
   </data>
   <data name="MouseSynchronize" xml:space="preserve">
     <value>Synchronize with mouse</value>
+  </data>
+  <data name="HeadsetEqualizer" xml:space="preserve">
+    <value>Bộ chỉnh âm</value>
+  </data>
+  <data name="HeadsetMicrophoneType" xml:space="preserve">
+    <value>Micro</value>
+  </data>
+  <data name="HeadsetMicBoom" xml:space="preserve">
+    <value>Cần</value>
+  </data>
+  <data name="HeadsetMicInline" xml:space="preserve">
+    <value>Trên dây</value>
+  </data>
+  <data name="HeadsetMicExternal" xml:space="preserve">
+    <value>Gắn ngoài</value>
+  </data>
+  <data name="HeadsetNoiseReduction" xml:space="preserve">
+    <value>Giảm ồn</value>
+  </data>
+  <data name="HeadsetSidetone" xml:space="preserve">
+    <value>Âm phản hồi</value>
+  </data>
+  <data name="HeadsetVoicePrompt" xml:space="preserve">
+    <value>Ngôn ngữ thông báo giọng nói</value>
+  </data>
+  <data name="HeadsetAdaptiveAnc" xml:space="preserve">
+    <value>ANC thích ứng</value>
+  </data>
+  <data name="HeadsetAmbient" xml:space="preserve">
+    <value>Âm thanh ngoài</value>
+  </data>
+  <data name="HeadsetPromptSound" xml:space="preserve">
+    <value>Âm báo</value>
+  </data>
+  <data name="Auto" xml:space="preserve">
+    <value>Tự động</value>
+  </data>
+  <data name="MouseSyncWithAura" xml:space="preserve">
+    <value>Đồng bộ với laptop</value>
   </data>
   <data name="Multizone" xml:space="preserve">
     <value>Multi Zone</value>
@@ -597,7 +699,7 @@ Bạn có muốn tiếp tục không?</value>
     <value>Tắt Mic</value>
   </data>
   <data name="Never" xml:space="preserve">
-    <value>Never</value>
+    <value>Không bao giờ</value>
   </data>
   <data name="NewUpdates" xml:space="preserve">
     <value>New updates</value>
@@ -609,16 +711,25 @@ Bạn có muốn tiếp tục không?</value>
     <value>Not Connected</value>
   </data>
   <data name="Off" xml:space="preserve">
-    <value>Off</value>
+    <value>Tắt</value>
   </data>
   <data name="On" xml:space="preserve">
-    <value>On</value>
+    <value>Bật</value>
+  </data>
+  <data name="OnAlways" xml:space="preserve">
+    <value>Luôn bật</value>
+  </data>
+  <data name="OnBattery" xml:space="preserve">
+    <value>Khi dùng pin</value>
   </data>
   <data name="OneZone" xml:space="preserve">
     <value>One Zone</value>
   </data>
   <data name="OpenGHelper" xml:space="preserve">
-    <value>Mở cửa sổ G-Helper</value>
+    <value>Mở cửa sổ M-Helper</value>
+  </data>
+  <data name="OptimalDisplayBrightness" xml:space="preserve">
+    <value>Độ sáng màn hình tối ưu</value>
   </data>
   <data name="Optimized" xml:space="preserve">
     <value>Tối ưu</value>
@@ -660,16 +771,25 @@ Bạn có muốn tiếp tục không?</value>
     <value>Chụp màn hình</value>
   </data>
   <data name="Profile" xml:space="preserve">
-    <value>Profile</value>
+    <value>Hồ sơ</value>
   </data>
   <data name="Quit" xml:space="preserve">
     <value>Thoát</value>
   </data>
+  <data name="ReadLimits" xml:space="preserve">
+    <value>Đọc giới hạn</value>
+  </data>
+  <data name="RearLight" xml:space="preserve">
+    <value>Đèn mặt sau</value>
+  </data>
   <data name="Reset" xml:space="preserve">
-    <value>Reset</value>
+    <value>Đặt lại</value>
   </data>
   <data name="RestartGPU" xml:space="preserve">
-    <value>Something is using dGPU and preventing Eco mode. Let G-Helper try to restart dGPU in device manager? (Please proceed at your own risk)</value>
+    <value>Something is using dGPU and preventing Eco mode. Let M-Helper try to restart dGPU in device manager? (Please proceed at your own risk)</value>
+  </data>
+  <data name="RestartingNVServices" xml:space="preserve">
+    <value>Restarting NV Services...</value>
   </data>
   <data name="RPM" xml:space="preserve">
     <value>VTP</value>
@@ -740,6 +860,9 @@ Bạn có muốn tiếp tục không?</value>
   <data name="ToggleScreen" xml:space="preserve">
     <value>Bật tắt màn hình</value>
   </data>
+  <data name="ToggleTouchpad" xml:space="preserve">
+    <value>Toggle Touchpad</value>
+  </data>
   <data name="ToggleTouchscreen" xml:space="preserve">
     <value>Toggle Touchscreen</value>
   </data>
@@ -773,6 +896,12 @@ Bạn có muốn tiếp tục không?</value>
   <data name="VersionLabel" xml:space="preserve">
     <value>Phiên bản</value>
   </data>
+  <data name="VeryHigh" xml:space="preserve">
+    <value>Rất cao</value>
+  </data>
+  <data name="VeryLow" xml:space="preserve">
+    <value>Rất thấp</value>
+  </data>
   <data name="VibrationStrength" xml:space="preserve">
     <value>Vibration Strength</value>
   </data>
@@ -780,7 +909,7 @@ Bạn có muốn tiếp tục không?</value>
     <value>Visual Mode</value>
   </data>
   <data name="VisualModesHDR" xml:space="preserve">
-    <value>Visual Modes are not available when HDR is active</value>
+    <value>Visual Modes are not available when HDR or ACM is active</value>
   </data>
   <data name="VisualModesScreen" xml:space="preserve">
     <value>Visual Modes are not available when laptop screen is off</value>
@@ -802,6 +931,9 @@ Bạn có muốn tiếp tục không?</value>
   </data>
   <data name="Donate" xml:space="preserve">
     <value>Donate</value>
+  </data>
+  <data name="ThankYou" xml:space="preserve">
+    <value>Cảm ơn</value>
   </data>
   <data name="Legend" xml:space="preserve">
     <value>Legend</value>
@@ -880,5 +1012,116 @@ Bạn có muốn tiếp tục không?</value>
   </data>
   <data name="AmbientModeResources" xml:space="preserve">
     <value>Ambient mode may increase resource usage</value>
+  </data>
+  <data name="MouseMotionSync" xml:space="preserve">
+    <value>Motion Sync</value>
+  </data>
+  <data name="MouseZoneMode" xml:space="preserve">
+    <value>Zone Mode</value>
+  </data>
+  <data name="DisablePCIeASPM" xml:space="preserve">
+    <value>Tắt PCIe Link State Management (khi cắm sạc)</value>
+  </data>
+  <data name="StopStartNVServices" xml:space="preserve">
+    <value>Dừng/khởi động dịch vụ NVIDIA theo trạng thái dGPU</value>
+  </data>
+  <data name="ClamshellModeTooltip" xml:space="preserve">
+    <value>Tắt chế độ ngủ khi đóng nắp lúc đang cắm sạc và có màn hình ngoài kết nối</value>
+  </data>
+  <data name="NVPlatformTooltip" xml:space="preserve">
+    <value>Dừng các dịch vụ NVIDIA khi GPU rời bị tắt
+và tự khởi động lại khi GPU được bật</value>
+  </data>
+  <data name="DisablePCIeASPMTooltip" xml:space="preserve">
+    <value>Ngăn các thiết bị PCIe vào trạng thái nhàn rỗi tiết kiệm điện.
+Khuyến nghị nếu bạn gặp tình trạng treo ngẫu nhiên hoặc phần cứng không phản hồi.</value>
+  </data>
+  <data name="DisableStandbyNetworking" xml:space="preserve">
+    <value>Tắt mạng khi ở Modern Standby</value>
+  </data>
+  <data name="DisableStandbyNetworkingTooltip" xml:space="preserve">
+    <value>Ngăn các tác vụ nền như Windows Update
+làm nóng máy khi ngủ và làm cạn pin.</value>
+  </data>
+  <data name="Overlay" xml:space="preserve">
+    <value>Overlay</value>
+  </data>
+  <data name="OverlayChart" xml:space="preserve">
+    <value>Chart</value>
+  </data>
+  <data name="OverlayLabels" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="OverlayLoad" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="OverlayModeComplete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="OverlayModeFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="OverlayModeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>Overlay only in games</value>
+  </data>
+  <data name="OverlaySize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="OverlayTemperatures" xml:space="preserve">
+    <value>Temperatures</value>
+  </data>
+  <data name="OverlayTransparency" xml:space="preserve">
+    <value>Transparency</value>
+  </data>
+  <data name="Power" xml:space="preserve">
+    <value>Nguồn</value>
+  </data>
+  <data name="Animations" xml:space="preserve">
+    <value>Hiệu ứng động</value>
+  </data>
+  <data name="SlashBootAnimation" xml:space="preserve">
+    <value>Hiệu ứng khi khởi động và tắt máy</value>
+  </data>
+  <data name="SlashSleepAnimation" xml:space="preserve">
+    <value>Hiệu ứng khi ngủ</value>
+  </data>
+  <data name="SlashLowBatteryAlert" xml:space="preserve">
+    <value>Cảnh báo pin yếu</value>
+  </data>
+  <data name="SlashBatteryIndicator" xml:space="preserve">
+    <value>Chỉ báo mức pin</value>
+  </data>
+  <data name="SlashDimOnLowBattery" xml:space="preserve">
+    <value>Giảm sáng khi pin yếu</value>
+  </data>
+  <data name="SystemDefault" xml:space="preserve">
+    <value>Mặc định hệ thống</value>
+  </data>
+  <data name="AnimationPattern" xml:space="preserve">
+    <value>Kiểu hiệu ứng</value>
+  </data>
+  <data name="Always" xml:space="preserve">
+    <value>Luôn luôn</value>
+  </data>
+  <data name="TestLayout" xml:space="preserve">
+    <value>Bố cục thử</value>
+  </data>
+  <data name="FillAll" xml:space="preserve">
+    <value>Tô tất cả</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Phím</value>
+  </data>
+  <data name="Animation" xml:space="preserve">
+    <value>Hoạt ảnh</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>Nền</value>
+  </data>
+  <data name="AmbientBacklight" xml:space="preserve">
+    <value>Cảm biến ánh sáng môi trường</value>
   </data>
 </root>

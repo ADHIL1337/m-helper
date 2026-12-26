@@ -113,7 +113,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("AlertDGPUTitle", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Looks like external screen is connected to GPU, disable GPU anyway?.
+        /// </summary>
+        internal static string AlertExternalDisplay {
+            get {
+                return ResourceManager.GetString("AlertExternalDisplay", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Switching off Ultimate Mode requires restart.
         /// </summary>
@@ -151,6 +160,15 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Ambient light sensor.
+        /// </summary>
+        internal static string AmbientBacklight {
+            get {
+                return ResourceManager.GetString("AmbientBacklight", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Ambient mode may increase resource usage.
         /// </summary>
         internal static string AmbientModeResources {
@@ -158,7 +176,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("AmbientModeResources", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Animation Direction.
+        /// </summary>
+        internal static string AnimationDirection {
+            get {
+                return ResourceManager.GetString("AnimationDirection", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Animation Speed.
         /// </summary>
@@ -187,7 +214,7 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to G-Helper is already running. Check system tray for an icon..
+        ///   Looks up a localized string similar to M-Helper is already running. Check system tray for an icon..
         /// </summary>
         internal static string AppAlreadyRunningText {
             get {
@@ -466,6 +493,15 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Backlight Down.
+        /// </summary>
+        internal static string BacklightDown {
+            get {
+                return ResourceManager.GetString("BacklightDown", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Low.
         /// </summary>
         internal static string BacklightLow {
@@ -502,7 +538,16 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Timeout plugged / on battery (0 - ON).
+        ///   Looks up a localized string similar to Backlight Up.
+        /// </summary>
+        internal static string BacklightUp {
+            get {
+                return ResourceManager.GetString("BacklightUp", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Backlight timeout plugged / on battery.
         /// </summary>
         internal static string BacklightTimeout {
             get {
@@ -536,7 +581,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("Balanced", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Battery.
+        /// </summary>
+        internal static string Battery {
+            get {
+                return ResourceManager.GetString("Battery", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Charge.
         /// </summary>
@@ -599,7 +653,7 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("BindingSecondary", resourceCulture);
             }
         }
-        
+
         /// <summary>
         ///   Looks up a localized string similar to BIOS and Driver Updates.
         /// </summary>
@@ -680,7 +734,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("Charging", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Clamp to Grid.
+        /// </summary>
+        internal static string ClampToGrid {
+            get {
+                return ResourceManager.GetString("ClampToGrid", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Color.
         /// </summary>
@@ -716,7 +779,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("CPUBoost", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to CPU Cores Configuration.
+        /// </summary>
+        internal static string CPUCoresConfiguration {
+            get {
+                return ResourceManager.GetString("CPUCoresConfiguration", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Custom.
         /// </summary>
@@ -779,7 +851,61 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("DisableOverdrive", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Disable PCIe Link State Management (plugged in).
+        /// </summary>
+        internal static string DisablePCIeASPM {
+            get {
+                return ResourceManager.GetString("DisablePCIeASPM", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Prevents PCIe devices from entering low-power idle states.
+        /// </summary>
+        internal static string DisablePCIeASPMTooltip {
+            get {
+                return ResourceManager.GetString("DisablePCIeASPMTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Disable networking in Modern Standby.
+        /// </summary>
+        internal static string DisableStandbyNetworking {
+            get {
+                return ResourceManager.GetString("DisableStandbyNetworking", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Stops background tasks like Windows Update.
+        /// </summary>
+        internal static string DisableStandbyNetworkingTooltip {
+            get {
+                return ResourceManager.GetString("DisableStandbyNetworkingTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Stops NVIDIA services when the discrete GPU is disabled.
+        /// </summary>
+        internal static string NVPlatformTooltip {
+            get {
+                return ResourceManager.GetString("NVPlatformTooltip", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Disable sleep on lid close when plugged in and external monitor is connected.
+        /// </summary>
+        internal static string ClamshellModeTooltip {
+            get {
+                return ResourceManager.GetString("ClamshellModeTooltip", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Discharging.
         /// </summary>
@@ -797,7 +923,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("Donate", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Thank You.
+        /// </summary>
+        internal static string ThankYou {
+            get {
+                return ResourceManager.GetString("ThankYou", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Download Color Profiles.
         /// </summary>
@@ -844,15 +979,6 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Enable GPU on shutdown (prevents issue with Eco mode).
-        /// </summary>
-        internal static string EnableGPUOnShutdown {
-            get {
-                return ResourceManager.GetString("EnableGPUOnShutdown", resourceCulture);
-            }
-        }
-        
-        /// <summary>
         ///   Looks up a localized string similar to Disabling the dGPU by going into Eco mode while Display Mode in NVIDIA Control Panel is not set to Optimus might cause problems with brightness controls until after the next reboot. 
         ///
         ///Do you still want to continue?.
@@ -882,6 +1008,15 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Enhanced Vibration.
+        /// </summary>
+        internal static string EnhancedVibration {
+            get {
+                return ResourceManager.GetString("EnhancedVibration", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Export Profile.
         /// </summary>
         internal static string Export {
@@ -907,6 +1042,15 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("ExtraSettings", resourceCulture);
             }
         }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Extreme Low Motion Blur.
+        /// </summary>
+        internal static string ExtremeLowMotionBlur {
+            get {
+                return ResourceManager.GetString("ExtremeLowMotionBlur", resourceCulture);
+            }
+        }
         
         /// <summary>
         ///   Looks up a localized string similar to Factory Defaults.
@@ -925,7 +1069,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("FanCurves", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hold SHIFT to drag all points together.
+        /// </summary>
+        internal static string FanDragAll {
+            get {
+                return ResourceManager.GetString("FanDragAll", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to CPU Fan Profile.
         /// </summary>
@@ -1024,7 +1177,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("FnLockOn", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Win-Lock Toggle.
+        /// </summary>
+        internal static string WinLockToggle {
+            get {
+                return ResourceManager.GetString("WinLockToggle", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Dynamic Boost.
         /// </summary>
@@ -1125,7 +1287,7 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Minutes till Hibernation in sleep on battery (0 - OFF).
+        ///   Looks up a localized string similar to Time to hibernate in sleep on battery.
         /// </summary>
         internal static string HibernateAfter {
             get {
@@ -1141,7 +1303,25 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("High", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hysteresis Down.
+        /// </summary>
+        internal static string HysteresisDown {
+            get {
+                return ResourceManager.GetString("HysteresisDown", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Hysteresis Up.
+        /// </summary>
+        internal static string HysteresisUp {
+            get {
+                return ResourceManager.GetString("HysteresisUp", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Image Rotation.
         /// </summary>
@@ -1159,7 +1339,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("Import", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Install PawnIO Driver (pawnio.eu).
+        /// </summary>
+        internal static string InstallPawnIODriver {
+            get {
+                return ResourceManager.GetString("InstallPawnIODriver", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Interval Off.
         /// </summary>
@@ -1195,7 +1384,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("Keyboard", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Keystone Sound.
+        /// </summary>
+        internal static string KeystoneSound {
+            get {
+                return ResourceManager.GetString("KeystoneSound", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Stop all apps using GPU when switching to Eco.
         /// </summary>
@@ -1224,7 +1422,7 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Laptop Screen.
+        ///   Looks up a localized string similar to Screen.
         /// </summary>
         internal static string LaptopScreen {
             get {
@@ -1350,7 +1548,7 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Audio Visualizer.
+        ///   Looks up a localized string similar to Audio.
         /// </summary>
         internal static string MatrixAudio {
             get {
@@ -1358,6 +1556,15 @@ namespace GHelper.Properties {
             }
         }
         
+        /// <summary>
+        ///   Looks up a localized string similar to Visualizer Mode.
+        /// </summary>
+        internal static string MatrixAudioMode {
+            get {
+                return ResourceManager.GetString("MatrixAudioMode", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Binary Banner.
         /// </summary>
@@ -1429,7 +1636,52 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("MatrixPicture", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Running Text.
+        /// </summary>
+        internal static string MatrixRunningText {
+            get {
+                return ResourceManager.GetString("MatrixRunningText", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Text.
+        /// </summary>
+        internal static string MatrixText {
+            get {
+                return ResourceManager.GetString("MatrixText", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Time Format.
+        /// </summary>
+        internal static string MatrixTimeFormat {
+            get {
+                return ResourceManager.GetString("MatrixTimeFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Date Format.
+        /// </summary>
+        internal static string MatrixDateFormat {
+            get {
+                return ResourceManager.GetString("MatrixDateFormat", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Rotate 180°.
+        /// </summary>
+        internal static string MatrixFlip {
+            get {
+                return ResourceManager.GetString("MatrixFlip", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Max refresh rate for lower latency.
         /// </summary>
@@ -1438,7 +1690,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("MaxRefreshTooltip", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Medium.
+        /// </summary>
+        internal static string Medium {
+            get {
+                return ResourceManager.GetString("Medium", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to 60Hz refresh rate to save battery.
         /// </summary>
@@ -1467,7 +1728,7 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Angle Snapping.
+        ///   Looks up a localized string similar to Angle Snapping / Tuning.
         /// </summary>
         internal static string MouseAngleSnapping {
             get {
@@ -1521,6 +1782,15 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Motion Sync.
+        /// </summary>
+        internal static string MouseMotionSync {
+            get {
+                return ResourceManager.GetString("MouseMotionSync", resourceCulture);
+            }
+        }
+        
+        /// <summary>
         ///   Looks up a localized string similar to Performance.
         /// </summary>
         internal static string MousePerformance {
@@ -1535,6 +1805,132 @@ namespace GHelper.Properties {
         internal static string MouseSynchronize {
             get {
                 return ResourceManager.GetString("MouseSynchronize", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Equalizer.
+        /// </summary>
+        internal static string HeadsetEqualizer {
+            get {
+                return ResourceManager.GetString("HeadsetEqualizer", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Noise Reduction.
+        /// </summary>
+        internal static string HeadsetMicrophoneType {
+            get {
+                return ResourceManager.GetString("HeadsetMicrophoneType", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Boom.
+        /// </summary>
+        internal static string HeadsetMicBoom {
+            get {
+                return ResourceManager.GetString("HeadsetMicBoom", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Inline.
+        /// </summary>
+        internal static string HeadsetMicInline {
+            get {
+                return ResourceManager.GetString("HeadsetMicInline", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to External.
+        /// </summary>
+        internal static string HeadsetMicExternal {
+            get {
+                return ResourceManager.GetString("HeadsetMicExternal", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Noise Reduction.
+        /// </summary>
+        internal static string HeadsetNoiseReduction {
+            get {
+                return ResourceManager.GetString("HeadsetNoiseReduction", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sidetone.
+        /// </summary>
+        internal static string HeadsetSidetone {
+            get {
+                return ResourceManager.GetString("HeadsetSidetone", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Voice Prompt Language.
+        /// </summary>
+        internal static string HeadsetVoicePrompt {
+            get {
+                return ResourceManager.GetString("HeadsetVoicePrompt", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Adaptive ANC.
+        /// </summary>
+        internal static string HeadsetAdaptiveAnc {
+            get {
+                return ResourceManager.GetString("HeadsetAdaptiveAnc", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Ambient.
+        /// </summary>
+        internal static string HeadsetAmbient {
+            get {
+                return ResourceManager.GetString("HeadsetAmbient", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Prompt Sound.
+        /// </summary>
+        internal static string HeadsetPromptSound {
+            get {
+                return ResourceManager.GetString("HeadsetPromptSound", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Auto.
+        /// </summary>
+        internal static string Auto {
+            get {
+                return ResourceManager.GetString("Auto", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sync with laptop.
+        /// </summary>
+        internal static string MouseSyncWithAura {
+            get {
+                return ResourceManager.GetString("MouseSyncWithAura", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Zone Mode.
+        /// </summary>
+        internal static string MouseZoneMode {
+            get {
+                return ResourceManager.GetString("MouseZoneMode", resourceCulture);
             }
         }
         
@@ -1627,7 +2023,25 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("On", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to On Always.
+        /// </summary>
+        internal static string OnAlways {
+            get {
+                return ResourceManager.GetString("OnAlways", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to On Battery.
+        /// </summary>
+        internal static string OnBattery {
+            get {
+                return ResourceManager.GetString("OnBattery", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to One Zone.
         /// </summary>
@@ -1638,14 +2052,23 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Open G-Helper window.
+        ///   Looks up a localized string similar to Open M-Helper window.
         /// </summary>
         internal static string OpenGHelper {
             get {
                 return ResourceManager.GetString("OpenGHelper", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Optimal Display Brightness.
+        /// </summary>
+        internal static string OptimalDisplayBrightness {
+            get {
+                return ResourceManager.GetString("OptimalDisplayBrightness", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Optimized.
         /// </summary>
@@ -1780,7 +2203,124 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("Quit", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Rear Light.
+        /// </summary>
+        internal static string RearLight {
+            get {
+                return ResourceManager.GetString("RearLight", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Overlay.
+        /// </summary>
+        internal static string Overlay {
+            get {
+                return ResourceManager.GetString("Overlay", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Chart.
+        /// </summary>
+        internal static string OverlayChart {
+            get {
+                return ResourceManager.GetString("OverlayChart", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Labels.
+        /// </summary>
+        internal static string OverlayLabels {
+            get {
+                return ResourceManager.GetString("OverlayLabels", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Load.
+        /// </summary>
+        internal static string OverlayLoad {
+            get {
+                return ResourceManager.GetString("OverlayLoad", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Complete.
+        /// </summary>
+        internal static string OverlayModeComplete {
+            get {
+                return ResourceManager.GetString("OverlayModeComplete", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Full.
+        /// </summary>
+        internal static string OverlayModeFull {
+            get {
+                return ResourceManager.GetString("OverlayModeFull", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Light.
+        /// </summary>
+        internal static string OverlayModeLight {
+            get {
+                return ResourceManager.GetString("OverlayModeLight", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Overlay only in games.
+        /// </summary>
+        internal static string OverlayOnlyInGames {
+            get {
+                return ResourceManager.GetString("OverlayOnlyInGames", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Size.
+        /// </summary>
+        internal static string OverlaySize {
+            get {
+                return ResourceManager.GetString("OverlaySize", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Temperatures.
+        /// </summary>
+        internal static string OverlayTemperatures {
+            get {
+                return ResourceManager.GetString("OverlayTemperatures", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Transparency.
+        /// </summary>
+        internal static string OverlayTransparency {
+            get {
+                return ResourceManager.GetString("OverlayTransparency", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Read Limits.
+        /// </summary>
+        internal static string ReadLimits {
+            get {
+                return ResourceManager.GetString("ReadLimits", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Reset.
         /// </summary>
@@ -1789,13 +2329,22 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("Reset", resourceCulture);
             }
         }
-        
+
         /// <summary>
-        ///   Looks up a localized string similar to Something is using dGPU and preventing Eco mode. Let G-Helper try to restart dGPU in device manager? (Please proceed at your own risk).
+        ///   Looks up a localized string similar to Something is using dGPU and preventing Eco mode. Let M-Helper try to restart dGPU in device manager? (Please proceed at your own risk).
         /// </summary>
         internal static string RestartGPU {
             get {
                 return ResourceManager.GetString("RestartGPU", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Restarting NV Services....
+        /// </summary>
+        internal static string RestartingNVServices {
+            get {
+                return ResourceManager.GetString("RestartingNVServices", resourceCulture);
             }
         }
         
@@ -2113,7 +2662,16 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("StoppingServices", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Stop/Start NVIDIA services based on dGPU state.
+        /// </summary>
+        internal static string StopStartNVServices {
+            get {
+                return ResourceManager.GetString("StopStartNVServices", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Toggle Aura.
         /// </summary>
@@ -2160,6 +2718,15 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
+        ///   Looks up a localized string similar to Toggle Touchpad.
+        /// </summary>
+        internal static string ToggleTouchpad {
+            get {
+                return ResourceManager.GetString("ToggleTouchpad", resourceCulture);
+            }
+        }
+
+        /// <summary>
         ///   Looks up a localized string similar to Toggle Touchscreen.
         /// </summary>
         internal static string ToggleTouchscreen {
@@ -2174,6 +2741,15 @@ namespace GHelper.Properties {
         internal static string Touchscreen {
             get {
                 return ResourceManager.GetString("Touchscreen", resourceCulture);
+            }
+        }
+        
+        /// <summary>
+        ///   Looks up a localized string similar to Tray icon by performance mode.
+        /// </summary>
+        internal static string TrayIconMode {
+            get {
+                return ResourceManager.GetString("TrayIconMode", resourceCulture);
             }
         }
         
@@ -2257,7 +2833,25 @@ namespace GHelper.Properties {
                 return ResourceManager.GetString("VersionLabel", resourceCulture);
             }
         }
-        
+
+        /// <summary>
+        ///   Looks up a localized string similar to Very High.
+        /// </summary>
+        internal static string VeryHigh {
+            get {
+                return ResourceManager.GetString("VeryHigh", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Very Low.
+        /// </summary>
+        internal static string VeryLow {
+            get {
+                return ResourceManager.GetString("VeryLow", resourceCulture);
+            }
+        }
+
         /// <summary>
         ///   Looks up a localized string similar to Vibration Strength.
         /// </summary>
@@ -2277,7 +2871,7 @@ namespace GHelper.Properties {
         }
         
         /// <summary>
-        ///   Looks up a localized string similar to Visual Modes are not available when HDR is active.
+        ///   Looks up a localized string similar to Visual Modes are not available when HDR or ACM is active.
         /// </summary>
         internal static string VisualModesHDR {
             get {
@@ -2336,6 +2930,141 @@ namespace GHelper.Properties {
         internal static string Zoom {
             get {
                 return ResourceManager.GetString("Zoom", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Power.
+        /// </summary>
+        internal static string Power {
+            get {
+                return ResourceManager.GetString("Power", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Animations.
+        /// </summary>
+        internal static string Animations {
+            get {
+                return ResourceManager.GetString("Animations", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Startup and shutdown animation.
+        /// </summary>
+        internal static string SlashBootAnimation {
+            get {
+                return ResourceManager.GetString("SlashBootAnimation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Sleep animation.
+        /// </summary>
+        internal static string SlashSleepAnimation {
+            get {
+                return ResourceManager.GetString("SlashSleepAnimation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Low battery alert.
+        /// </summary>
+        internal static string SlashLowBatteryAlert {
+            get {
+                return ResourceManager.GetString("SlashLowBatteryAlert", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Battery level indicator.
+        /// </summary>
+        internal static string SlashBatteryIndicator {
+            get {
+                return ResourceManager.GetString("SlashBatteryIndicator", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Dim on low battery.
+        /// </summary>
+        internal static string SlashDimOnLowBattery {
+            get {
+                return ResourceManager.GetString("SlashDimOnLowBattery", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to System Default.
+        /// </summary>
+        internal static string SystemDefault {
+            get {
+                return ResourceManager.GetString("SystemDefault", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Animation Pattern.
+        /// </summary>
+        internal static string AnimationPattern {
+            get {
+                return ResourceManager.GetString("AnimationPattern", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Always.
+        /// </summary>
+        internal static string Always {
+            get {
+                return ResourceManager.GetString("Always", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Test Layout.
+        /// </summary>
+        internal static string TestLayout {
+            get {
+                return ResourceManager.GetString("TestLayout", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Fill All.
+        /// </summary>
+        internal static string FillAll {
+            get {
+                return ResourceManager.GetString("FillAll", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Keys.
+        /// </summary>
+        internal static string Keys {
+            get {
+                return ResourceManager.GetString("Keys", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Animation.
+        /// </summary>
+        internal static string Animation {
+            get {
+                return ResourceManager.GetString("Animation", resourceCulture);
+            }
+        }
+
+        /// <summary>
+        ///   Looks up a localized string similar to Back.
+        /// </summary>
+        internal static string Background {
+            get {
+                return ResourceManager.GetString("Background", resourceCulture);
             }
         }
     }

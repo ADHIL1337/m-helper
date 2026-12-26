@@ -12,8 +12,8 @@ namespace GHelper.Gpu.NVidia;
 public class NvidiaGpuControl : IGpuControl
 {
 
-    public static int MaxCoreOffset => AppConfig.Get("max_gpu_core", 250);
-    public static int MaxMemoryOffset => AppConfig.Get("max_gpu_memory", 500);
+    public static int MaxCoreOffset = AppConfig.Get("max_gpu_core", 250);
+    public static int MaxMemoryOffset = AppConfig.Get("max_gpu_memory", 500);
 
     public static int MinCoreOffset = AppConfig.Get("min_gpu_core", -250);
     public static int MinMemoryOffset = AppConfig.Get("min_gpu_memory", -500);
@@ -26,6 +26,20 @@ public class NvidiaGpuControl : IGpuControl
     public NvidiaGpuControl()
     {
         _internalGpu = GetInternalDiscreteGpu();
+        if (IsValid)
+        {
+            if (FullName.Contains("5080") || FullName.Contains("5090"))
+            {
+                MaxCoreOffset = AppConfig.Get("max_gpu_core", 400);
+                MaxMemoryOffset = AppConfig.Get("max_gpu_memory", 1000);
+                Logger.WriteLine($"NVIDIA GPU: {FullName} ({MaxCoreOffset},{MaxMemoryOffset})");
+            }
+            if (FullName.Contains("5070 Ti") || FullName.Contains("4080") || FullName.Contains("4090"))
+            {
+                MaxCoreOffset = AppConfig.Get("max_gpu_core", 300);
+                Logger.WriteLine($"NVIDIA GPU: {FullName} ({MaxCoreOffset},{MaxMemoryOffset})");
+            }
+        }
     }
 
     public bool IsValid => _internalGpu != null;
@@ -34,27 +48,129 @@ public class NvidiaGpuControl : IGpuControl
 
     public string FullName => _internalGpu!.FullName;
 
+    public int? _lastTemp;
+    public int _lastTempTime = 0;
+
+    private static bool verboseLog = false;
+
+    private enum GpuState { Active, Asleep, Off }
+
+    private GpuState _lastState = GpuState.Off;
+    private long _lastStateTime = -StateCacheMs;
+    private const int StateCacheMs = 500; 
+
+    private static readonly int NvmlIntervalMs = AppConfig.Get("nv_interval", 0) * 1000;
+    private long _powerTime, _vramTime;
+    private float? _power;
+    private (long usedMb, long totalMb)? _vram;
+
+    private GpuState GetGpuState()
+    {
+        if (!IsValid) return GpuState.Off;
+        if (Environment.TickCount64 - _lastStateTime < StateCacheMs) return _lastState;
+        try
+        {
+            var perfState = GPUApi.GetCurrentPerformanceState(_internalGpu!.Handle);
+            if (verboseLog) Logger.WriteLine($"GPU: {perfState}");
+            _lastState = GpuState.Active;
+        }
+        catch (Exception ex)
+        {
+            if (verboseLog) Logger.WriteLine($"GPU: {ex.Message}");
+            _lastState = ex.Message == "NVAPI_GPU_NOT_POWERED" ? GpuState.Asleep : GpuState.Off;
+        }
+        _lastStateTime = Environment.TickCount64;
+        return _lastState;
+    }
+
+    public int? ReadCurrentTemperature(bool log = false)
+    {
+        if (!IsValid) return null;
+
+        var thermalSettings = GPUApi.GetThermalSettings(_internalGpu!.Handle);
+        if (thermalSettings.Sensors is null) return null;
+
+        IThermalSensor? gpuSensor = thermalSettings.Sensors
+            .FirstOrDefault(s => s.Target == ThermalSettingsTarget.GPU);
+
+        if (log || verboseLog) Logger.WriteLine($"GPU Temp: {gpuSensor?.CurrentTemperature}C");
+        return gpuSensor?.CurrentTemperature;
+    }
+
+    private Task<int?>? _readTask;
+
     public int? GetCurrentTemperature()
     {
         if (!IsValid) return null;
 
-        PhysicalGPU internalGpu = _internalGpu!;
-        IThermalSensor? gpuSensor =
-            GPUApi.GetThermalSettings(internalGpu.Handle).Sensors
-            .FirstOrDefault(s => s.Target == ThermalSettingsTarget.GPU);
+        var state = GetGpuState();
+        if (state == GpuState.Off) return null;
 
-        return gpuSensor?.CurrentTemperature;
+        if ((_readTask?.IsCompleted ?? true) && (state == GpuState.Active || ShouldRefresh()))
+        {
+            _readTask = Task.Run(() =>
+            {
+                var temp = ReadCurrentTemperature();
+                if (temp is not null)
+                {
+                    _lastTemp = temp;
+                    _lastTempTime = Environment.TickCount;
+                }
+                return temp;
+            });
+        }
+
+        _readTask?.Wait(500);
+
+        return _lastTemp;
+    }
+
+    private bool ShouldRefresh()
+    {
+        const int minInterval = 5_000;
+        const int maxInterval = 120_000;
+        const float deltaMin = 5f;
+        const float deltaMax = 20f;
+
+        if (_lastTemp is null) return true;
+
+        var cpuTemp = (float)HardwareControl.GetCPUTemp();
+        var delta = _lastTemp.Value - cpuTemp;
+
+        if (delta < deltaMin) return false;
+
+        var t = Math.Clamp((delta - deltaMin) / (deltaMax - deltaMin), 0f, 1f);
+        var interval = (int)(maxInterval - t * (maxInterval - minInterval));
+
+        var refresh = Environment.TickCount > _lastTempTime + interval;
+        if (verboseLog) Logger.WriteLine($"GPU Temp Refresh Interval: {interval}ms {refresh}");
+
+        return refresh;
     }
 
     public void Dispose()
     {
+        _internalGpu = null;
     }
+
+    private static readonly HashSet<string> _systemProcessNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+    {
+        "dwm", "csrss", "winlogon", "services", "lsass", "smss", "wininit",
+        "svchost", "fontdrvhost", "igfxem", "igfxhk", "igfxext",
+        "nvcontainer", "nvdisplay.container", "nvsettings", "nvspcaps64",
+        "nvsphelper64", "nvwmi64", "nvcplui", "atieclxx", "atiesrxx",
+        "explorer", "taskhostw", "sihost", "runtimebroker", "shellexperiencehost",
+        "searchhost", "startmenuexperiencehost", "textinputhost",
+        "applicationframehost", "systemsettings", "dllhost", "conhost",
+        "audiodg", "ctfloader", "spoolsv", "wlanext", "msdtc",
+    };
 
     public void KillGPUApps()
     {
-
         if (!IsValid) return;
         PhysicalGPU internalGpu = _internalGpu!;
+
+        int currentPid = Process.GetCurrentProcess().Id;
 
         try
         {
@@ -62,6 +178,10 @@ public class NvidiaGpuControl : IGpuControl
             foreach (Process process in processes)
                 try
                 {
+                    if (process.Id == currentPid) continue;
+                    if (process.SessionId == 0) continue;
+                    if (_systemProcessNames.Contains(process.ProcessName)) continue;
+
                     Logger.WriteLine("Kill:" + process.ProcessName);
                     ProcessHelper.KillByProcess(process);
                 }
@@ -79,6 +199,8 @@ public class NvidiaGpuControl : IGpuControl
     }
 
 
+    public bool IsClockOffsetSupported { get; private set; } = true;
+
     public bool GetClocks(out int core, out int memory)
     {
         PhysicalGPU internalGpu = _internalGpu!;
@@ -88,9 +210,13 @@ public class NvidiaGpuControl : IGpuControl
 
         try
         {
+            var temp = ReadCurrentTemperature(true); // Force wake up GPU for clock reading
+
             IPerformanceStates20Info states = GPUApi.GetPerformanceStates20(internalGpu.Handle);
             core = states.Clocks[PerformanceStateId.P0_3DPerformance][0].FrequencyDeltaInkHz.DeltaValue / 1000;
             memory = states.Clocks[PerformanceStateId.P0_3DPerformance][1].FrequencyDeltaInkHz.DeltaValue / 1000;
+            var range = states.Clocks[PerformanceStateId.P0_3DPerformance][0].FrequencyDeltaInkHz.DeltaRange;
+            IsClockOffsetSupported = range.Maximum > range.Minimum;
             Logger.WriteLine($"GET GPU CLOCKS: {core}, {memory}");
 
             foreach (var delta in states.Voltages[PerformanceStateId.P0_3DPerformance])
@@ -111,11 +237,11 @@ public class NvidiaGpuControl : IGpuControl
     }
 
 
-    private static bool RunPowershellCommand(string script)
+    private static bool RunPowershellCommand(string script, int timeoutMs = 0)
     {
         try
         {
-            ProcessHelper.RunCMD("powershell", script);
+            ProcessHelper.RunCMD("powershell", script, timeoutMs: timeoutMs);
             return true;
         }
         catch (Exception ex)
@@ -152,32 +278,34 @@ public class NvidiaGpuControl : IGpuControl
 
         int _clockLimit = GetMaxGPUCLock();
 
-        if (_clockLimit < 0 && clock == 0) return 0;
+        if (_clockLimit == clock) return 0;
 
-        if (_clockLimit != clock)
-        {
-            if (clock > 0) RunPowershellCommand($"nvidia-smi -lgc 0,{clock}");
-            else RunPowershellCommand($"nvidia-smi -rgc");
-            return 1;
-        }
-        else
-        {
-            return 0;
-        }
+        if (clock > 0) RunPowershellCommand($"nvidia-smi -lgc 0,{clock}");
+        else RunPowershellCommand($"nvidia-smi -rgc");
+        return 1;
 
 
     }
 
-    public static bool RestartGPU()
+    public static void RestartNvContainer()
     {
-        return RunPowershellCommand(@"$device = Get-PnpDevice | Where-Object { $_.FriendlyName -imatch 'NVIDIA' -and $_.Class -eq 'Display' }; Disable-PnpDevice $device.InstanceId -Confirm:$false; Start-Sleep -Seconds 5; Enable-PnpDevice $device.InstanceId -Confirm:$false");
+        if (!ProcessHelper.IsUserAdministrator()) return;
+        RunPowershellCommand(@"Restart-Service -Name 'NvContainerLocalSystem' -Force", 30000);
     }
 
-    public static bool RestartNVService()
+    public static void RestartNVService()
     {
-        return RunPowershellCommand(@"Restart-Service -Name 'NVDisplay.ContainerLocalSystem' -Force");
+        if (!ProcessHelper.IsUserAdministrator()) return;
+        RunPowershellCommand(@"Restart-Service -Name 'NVDisplay.ContainerLocalSystem' -Force", 30000);
+        RunPowershellCommand(@"Restart-Service -Name 'NvContainerLocalSystem' -Force", 30000);
     }
 
+    public static void StopNVService()
+    {
+        if (!ProcessHelper.IsUserAdministrator()) return;
+        RunPowershellCommand(@"Stop-Service -Name 'NvContainerLocalSystem' -Force", 30000);
+        RunPowershellCommand(@"Stop-Service -Name 'NVDisplay.ContainerLocalSystem' -Force", 30000);
+    }
 
     public int SetClocks(int core, int memory)
     {
@@ -235,14 +363,48 @@ public class NvidiaGpuControl : IGpuControl
 
     public int? GetGpuUse()
     {
-        if (!IsValid)
-            return null;
+        if (!IsValid) return null;
+         if (GetGpuState() != GpuState.Active) return null;
 
         PhysicalGPU internalGpu = _internalGpu!;
         IUtilizationDomainInfo? gpuUsage = GPUApi.GetUsages(internalGpu.Handle).GPU;
 
         return (int?)gpuUsage?.Percentage;
 
+    }
+
+    public int? GetGpuClock()
+    {
+        if (!IsValid) return null;
+        if (GetGpuState() != GpuState.Active) return null;
+
+        var clock = GPUApi.GetAllClockFrequencies(_internalGpu!.Handle, new ClockFrequenciesV2(ClockType.CurrentClock)).GraphicsClock;
+        return clock.IsPresent ? (int)(clock.Frequency / 1000) : null;
+    }
+
+
+    public float? GetGpuPower()
+    {
+        if (!IsValid) return null;
+        var state = GetGpuState();
+        if (state == GpuState.Off)
+        {
+            NvmlHelper.Shutdown();
+            return null;
+        }
+        if (state != GpuState.Active) return 0f;
+        if (Environment.TickCount64 - _powerTime < NvmlIntervalMs) return _power;
+        _powerTime = Environment.TickCount64;
+        return _power = NvmlHelper.GetGpuPower() ?? 0f;
+    }
+
+    public (long usedMb, long totalMb)? GetVramInfo()
+    {
+        if (!IsValid) return null;
+        if (GetGpuState() != GpuState.Active) return null;
+        if (Environment.TickCount64 - _vramTime < NvmlIntervalMs) return _vram;
+        _vramTime = Environment.TickCount64;
+        return _vram = NvmlHelper.GetMemoryInfo();
     }
 
 }

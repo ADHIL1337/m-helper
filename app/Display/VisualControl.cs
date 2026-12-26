@@ -1,6 +1,6 @@
-﻿using GHelper.Helpers;
+using GHelper.Helpers;
 using Microsoft.Win32;
-using Ryzen;
+using PawnIO;
 using System.Management;
 
 namespace GHelper.Display
@@ -30,8 +30,10 @@ namespace GHelper.Display
         DimmingVivo = 9,
         DimmingVisual = 19,
         DimmingDuo = 109,
+        DimmingVisualDuo = 319,
 
         GamutMode = 200,
+        GamutModeDuo = 201,
 
         Default = 11,
         Racing = 21,
@@ -41,12 +43,14 @@ namespace GHelper.Display
         Cinema = 25,
         Vivid = 13,
         Eyecare = 17,
+        EReading = 212,
+        EReadingDuo = 213,
+        EReadingVivo = 210,
+        EReadingVivoDuo = 211,
         Disabled = 18,
     }
     public static class VisualControl
     {
-        public static DisplayGammaRamp? gammaRamp;
-
         private static int _brightness = 100;
         private static bool _init = true;
         private static bool _download = true;
@@ -78,6 +82,14 @@ namespace GHelper.Display
         {
             return AppConfig.IsVivoZenPro() ? SplendidGamut.VivoNative : SplendidGamut.Native;
         }
+
+        public static bool IsEReading()
+        {
+            return File.Exists((AppConfig.IsVivoZenPro() ? GetVivobookPath() : GetGameVisualPath()) + "\\Asus_Monochrome.icm");
+        }
+
+        public static bool IsOledPowerOptimization() => AppConfig.IsOLED() && CpuInfo.IsAMD && HardwareControl.AmdApu().GetOledPowerOptimization();
+        public static bool DisableOledPowerOptimization() => HardwareControl.AmdApu().DisableOledPowerOptimization();
 
         public static Dictionary<SplendidGamut, string> GetGamutModes()
         {
@@ -168,6 +180,7 @@ namespace GHelper.Display
                     { SplendidCommand.VivoVivid, "Vivid" },
                     { SplendidCommand.VivoManual, "Manual" },
                     { SplendidCommand.VivoEycare, "Eyecare" },
+                    { SplendidCommand.EReading, "E-Reading"},
                 };
             }
 
@@ -181,6 +194,7 @@ namespace GHelper.Display
                 { SplendidCommand.Cinema, "Cinema"},
                 { SplendidCommand.Vivid, "Vivid" },
                 { SplendidCommand.Eyecare, "Eyecare"},
+                { SplendidCommand.EReading, "E-Reading"},
                 { SplendidCommand.Disabled, "Disabled"}
             };
         }
@@ -251,7 +265,7 @@ namespace GHelper.Display
                 if (ProcessHelper.IsUserAdministrator() && _download)
                 {
                     _download = false;
-                    ColorProfileHelper.InstallProfile();
+                    _ = ColorProfileHelper.InstallProfile();
                 }
             }
             if (result == 1 && _init)
@@ -265,43 +279,49 @@ namespace GHelper.Display
         public static void SetVisual(SplendidCommand mode = SplendidCommand.Default, int whiteBalance = DefaultColorTemp, bool init = false)
         {
             if (mode == SplendidCommand.None) return;
-            if ((mode == SplendidCommand.Default || mode == SplendidCommand.VivoNormal) && init) return; // Skip default setting on init
-            if (mode == SplendidCommand.Disabled && !RyzenControl.IsAMD() && init) return; // Skip disabled setting for Intel devices
+            if ((mode == SplendidCommand.Default || mode == SplendidCommand.VivoNormal) && whiteBalance == DefaultColorTemp && init) return; // Skip default setting on init
+            if (mode == SplendidCommand.Disabled && !CpuInfo.IsAMD && init) return; // Skip disabled setting for Intel devices
 
             AppConfig.Set("visual", (int)mode);
             AppConfig.Set("color_temp", whiteBalance);
 
-            Task.Run(async () =>
+            Task.Run(() =>
             {
-                if (!forceVisual && ScreenCCD.GetHDRStatus(true)) return;
+                if (!forceVisual && (ScreenCCD.GetHDRStatus(out bool acm, true) || acm)) return;
                 if (!forceVisual && ScreenNative.GetRefreshRate(ScreenNative.FindLaptopScreen(true)) < 0) return;
 
-                //if (whiteBalance != DefaultColorTemp && !init) ProcessHelper.RunAsAdmin();
+                if (!init && mode == SplendidCommand.EReading && !ProcessHelper.IsUserAdministrator() && !IsEReading()) ProcessHelper.RunAsAdmin();
 
-                int? balance = null;
-                int command = 0;
+                int param1 = 0;
+                int? param2 = null;
+                int? param3 = null;
 
                 switch (mode)
                 {
                     case SplendidCommand.Disabled:
-                        command = 2;
+                        param1 = 2;
                         break;
                     case SplendidCommand.Eyecare:
-                        balance = 4;
+                        param2 = 4;
                         break;
                     case SplendidCommand.VivoNormal:
                     case SplendidCommand.VivoVivid:
-                        balance = null;
+                        param2 = null;
                         break;
                     case SplendidCommand.VivoEycare:
-                        balance = Math.Abs(whiteBalance - 50) * 4 / 50;
+                        param2 = Math.Abs(whiteBalance - 50) * 3 / 50 + (whiteBalance < 50 ? 1 : 0);
+                        break;
+                    case SplendidCommand.EReading:
+                        if (AppConfig.IsDUO() && AppConfig.IsVivoZenPro()) mode = SplendidCommand.EReadingVivo;
+                        param2 = 2;            // Contrast
+                        param3 = whiteBalance; // Color Temp
                         break;
                     default:
-                        balance = whiteBalance;
+                        param2 = whiteBalance;
                         break;
                 }
 
-                int result = RunSplendid(mode, command, balance);
+                int result = RunSplendid(mode, param1, param2, param3);
                 if (result == 0) return;
                 if (result == -1)
                 {
@@ -310,14 +330,14 @@ namespace GHelper.Display
                     if (ProcessHelper.IsUserAdministrator() && _download)
                     {
                         _download = false;
-                        ColorProfileHelper.InstallProfile();
+                        _ = ColorProfileHelper.InstallProfile();
                     }
                 }
                 if (result == 1 && _init)
                 {
                     _init = false;
                     RunSplendid(SplendidCommand.Init);
-                    RunSplendid(mode, 0, balance);
+                    RunSplendid(mode, 0, param2, param3);
                 }
             });
         }
@@ -347,16 +367,68 @@ namespace GHelper.Display
             return _splendidPath;
         }
 
-        private static int RunSplendid(SplendidCommand command, int? param1 = null, int? param2 = null)
+        private static SplendidCommand GetDuoCommand(SplendidCommand command)
         {
+            if (!AppConfig.IsDUO()) return SplendidCommand.None;
+
+            switch (command)
+            {
+                case SplendidCommand.VivoNormal:
+                case SplendidCommand.VivoVivid:
+                case SplendidCommand.VivoManual:
+                case SplendidCommand.VivoEycare:
+                    return command + 100;
+                case SplendidCommand.DimmingVivo:
+                    return SplendidCommand.DimmingDuo;
+                case SplendidCommand.DimmingVisual:
+                    return SplendidCommand.DimmingVisualDuo;
+                case SplendidCommand.GamutMode:
+                    return SplendidCommand.GamutModeDuo;
+                case SplendidCommand.EReadingVivo:
+                    return SplendidCommand.EReadingVivoDuo;
+                case SplendidCommand.EReading:
+                    return SplendidCommand.EReadingDuo;
+                case SplendidCommand.Default:
+                case SplendidCommand.Vivid:
+                case SplendidCommand.Eyecare:
+                case SplendidCommand.Disabled:
+                case SplendidCommand.Racing:
+                case SplendidCommand.Scenery:
+                case SplendidCommand.RTS:
+                case SplendidCommand.FPS:
+                case SplendidCommand.Cinema:
+                    return command + 300;
+                default:
+                    return SplendidCommand.None;
+            }
+        }
+
+        private static int RunSplendid(SplendidCommand command, int? param1 = null, int? param2 = null, int? param3 = null)
+        {
+            if (IsOledPowerOptimization())
+            {
+                Logger.WriteLine("Skipping command due to AMD OLED Power Optimization flag");
+                Program.settingsForm.VisualiseAmdOled(true);
+                return 0;
+            }
+
             string splendidPath = GetSplendidPath();
             string splendidExe = $"{splendidPath}\\AsusSplendid.exe";
             bool isVivo = AppConfig.IsVivoZenPro();
             bool isSplenddid = File.Exists(splendidExe);
 
+            if (ScreenNative.FindLaptopScreen() == null && ScreenNative.IsExternalDisplayConnected())
+            {
+                Logger.WriteLine("Skipping Splendid: internal display is off with external display connected");
+                return 0;
+            }
+
             if (isSplenddid)
             {
-                var result = ProcessHelper.RunCMD(splendidExe, (int)command + " " + param1 + " " + param2, splendidPath);
+                var duoCommand = GetDuoCommand(command);
+                if (duoCommand != SplendidCommand.None) ProcessHelper.RunCMD(splendidExe, (int)duoCommand + " " + param1 + " " + param2 + " " + param3, splendidPath);
+
+                var result = ProcessHelper.RunCMD(splendidExe, (int)command + " " + param1 + " " + param2 + " " + param3, splendidPath);
                 if (result.Contains("file not exist") || (result.Length == 0 && !isVivo)) return 1;
                 if (result.Contains("return code: -1")) return -1;
                 if (result.Contains("Visual is disabled"))
@@ -376,7 +448,6 @@ namespace GHelper.Display
             var dimmingCommand = AppConfig.IsVivoZenPro() ? SplendidCommand.DimmingVivo : SplendidCommand.DimmingVisual;
             var dimmingLevel = (int)(40 + _brightness * 0.6);
 
-            if (AppConfig.IsDUO()) RunSplendid(SplendidCommand.DimmingDuo, 0, dimmingLevel);
             if (RunSplendid(dimmingCommand, 0, dimmingLevel) == 0) return;
 
             if (_init)
@@ -387,8 +458,6 @@ namespace GHelper.Display
                 if (RunSplendid(dimmingCommand, 0, dimmingLevel) == 0) return;
             }
 
-            // GammaRamp Fallback
-            SetGamma(_brightness);
         }
 
         public static void InitBrightness()
@@ -418,6 +487,7 @@ namespace GHelper.Display
             _brightness = Math.Max(0, Math.Min(100, brightness + delta));
             AppConfig.Set(IsOnBattery() ? "brightness_battery" : "brightness", _brightness);
 
+            brightnessTimer.Stop();
             brightnessTimer.Start();
 
             Program.settingsForm.VisualiseBrightness();
@@ -437,49 +507,6 @@ namespace GHelper.Display
                 Program.settingsForm.VisualiseGamut();
                 skipGamut = false;
             }
-        }
-
-
-        public static void SetGamma(int brightness = 100)
-        {
-            var bright = Math.Round((float)brightness / 200 + 0.5, 2);
-
-            var screenName = ScreenNative.FindLaptopScreen();
-            if (screenName is null) return;
-
-            try
-            {
-                var handle = ScreenNative.CreateDC(screenName, screenName, null, IntPtr.Zero);
-                if (gammaRamp is null)
-                {
-                    var gammaDump = new GammaRamp();
-                    if (ScreenNative.GetDeviceGammaRamp(handle, ref gammaDump))
-                    {
-                        gammaRamp = new DisplayGammaRamp(gammaDump);
-                        //Logger.WriteLine("Gamma R: " + string.Join("-", gammaRamp.Red));
-                        //Logger.WriteLine("Gamma G: " + string.Join("-", gammaRamp.Green));
-                        //Logger.WriteLine("Gamma B: " + string.Join("-", gammaRamp.Blue));
-                    }
-                }
-
-                if (gammaRamp is null || !gammaRamp.IsOriginal())
-                {
-                    Logger.WriteLine("Not default Gamma");
-                    gammaRamp = new DisplayGammaRamp();
-                }
-
-                var ramp = gammaRamp.AsBrightnessRamp(bright);
-                bool result = ScreenNative.SetDeviceGammaRamp(handle, ref ramp);
-
-                Logger.WriteLine("Gamma " + bright.ToString() + ": " + result);
-
-            }
-            catch (Exception ex)
-            {
-                Logger.WriteLine(ex.ToString());
-            }
-
-            //ScreenBrightness.Set(60 + (int)(40 * bright));
         }
 
     }

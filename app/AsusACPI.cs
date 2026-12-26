@@ -1,5 +1,6 @@
 ﻿using GHelper;
 using GHelper.USB;
+using System.Collections.Concurrent;
 using System.Management;
 using System.Runtime.InteropServices;
 
@@ -65,6 +66,9 @@ public class AsusACPI
 
     public const uint BatteryDischarge = 0x0012005A;
 
+    public const uint StatusMode = 0x00090031;
+    public const uint PowerSavingMode = 0x00090032;
+
     public const uint PerformanceMode = 0x00120075; // Performance modes
     public const uint VivoBookMode = 0x00110019; // Vivobook performance modes
 
@@ -73,6 +77,7 @@ public class AsusACPI
 
     public const uint GPUXGConnected = 0x00090018;
     public const uint GPUXG = 0x00090019;
+    public const uint GPUDisplayConnect = 0x00090030;
 
     public const uint GPUMuxROG = 0x00090016;
     public const uint GPUMuxVivo = 0x00090026;
@@ -80,9 +85,11 @@ public class AsusACPI
     public const uint BatteryLimit = 0x00120057;
 
     public const uint ScreenOverdrive = 0x00050019;
+    public const uint ScreenOverdriveSupport = 0x00050020;
     public const uint ScreenMiniled1 = 0x0005001E;
     public const uint ScreenMiniled2 = 0x0005002E;
     public const uint ScreenFHD = 0x0005001C;
+    public const uint ScreenHDRControl = 0x00050071;
 
     public const uint ScreenOptimalBrightness = 0x0005002A;
     public const uint ScreenInit = 0x00050011; // ?
@@ -94,6 +101,11 @@ public class AsusACPI
     public const uint DevsGPUFanCurve = 0x00110025;
     public const uint DevsMidFanCurve = 0x00110032;
 
+    public const uint DevsCPUFanFloor = 0x00110026;
+    public const uint DevsGPUFanFloor = 0x00110027;
+    public const uint DevsMidFanFloor = 0x00110033;
+
+    public const uint FanHysteresis = 0x00110034;
     public const int Temp_CPU = 0x00120094;
     public const int Temp_GPU = 0x00120097;
 
@@ -105,17 +117,24 @@ public class AsusACPI
     public const int PPT_CPUB0 = 0x001200B0;  // CPU PPT on 2022 (PPT_LIMIT_APU)
     public const int PPT_CPUB1 = 0x001200B1;  // Total PPT on 2022 (PPT_LIMIT_SLOW)
 
+    public const int PPT_TOTAL9A = 0x0012009A;  // Cross Loading on older NVIDIA models
+    public const int PPT_GPUCPU9C = 0x0012009C;  // GPU to CPU Dynamic Boost, 5W steps
+    public const int PPT_TEMP9E = 0x0012009E;  // CPU Temperature Limit
+    public const int PPT_CROSS9F = 0x0012009F;  // Cross Loading Processor Power
+
     public const int PPT_GPUC0 = 0x001200C0;  // NVIDIA GPU Boost
     public const int PPT_APUC1 = 0x001200C1;  // fPPT (fast boost limit)
     public const int PPT_GPUC2 = 0x001200C2;  // NVIDIA GPU Temp Target (75.. 87 C) 
 
     public const uint CORES_CPU = 0x001200D2; // Intel E-core and P-core configuration in a format 0x0[E]0[P]
     public const uint CORES_MAX = 0x001200D3; // Maximum Intel E-core and P-core availability
+    public const uint CORES_MIN = 0x001200D4; // Minimum Intel E-core and P-core availability
 
     public const uint GPU_BASE  = 0x00120099;  // Base part GPU TGP
     public const uint GPU_POWER = 0x00120098;  // Additonal part of GPU TGP
 
     public const int APU_MEM = 0x000600C1;
+    public const int VRAM_MEM = 0x000600C4;
 
     public const int TUF_KB_BRIGHTNESS = 0x00050021;
     public const int KBD_BACKLIGHT_OOBE = 0x0005002F;
@@ -150,6 +169,7 @@ public class AsusACPI
     public const int PerformanceBalanced = 0;
     public const int PerformanceTurbo = 1;
     public const int PerformanceSilent = 2;
+    public const int PerformanceFullSpeed = 3;
     public const int PerformanceManual = 4;
 
     public const int GPUModeEco = 0;
@@ -162,17 +182,27 @@ public class AsusACPI
     public static int DefaultTotal = 80;
 
     public const int MinCPU = 5;
-    public const int MaxCPU = 100;
+    public static int MaxCPU = 100;
     public const int DefaultCPU = 80;
 
     public const int MinGPUBoost = 5;
     public static int MaxGPUBoost = 25;
 
     public static int MinGPUPower = 0;
-    public static int MaxGPUPower = 70;
+    public static int MaxGPUPower = 75;
 
     public const int MinGPUTemp = 75;
     public const int MaxGPUTemp = 87;
+
+    public const int MinGPUtoCPU = 0;
+    public const int StepGPUtoCPU = 5;
+    public const int MaxGPUtoCPU = 10;
+
+    public const int MinCrossLoad = 0;
+    public static int MaxCrossLoad = 40;
+
+    public const int MinCPUTemp = 75;
+    public static int MaxCPUTemp = 97;
 
     public const int PCoreMin = 4;
     public const int ECoreMin = 0;
@@ -182,6 +212,7 @@ public class AsusACPI
 
     private bool? _allAMD = null;
     private bool? _overdrive = null;
+    private readonly ConcurrentDictionary<uint, bool> _supportCache = new();
 
     public static uint GPUEco => AppConfig.IsVivoZenPro() ? GPUEcoVivo : GPUEcoROG;
     public static uint GPUMux => AppConfig.IsVivoZenPro() ? GPUMuxVivo : GPUMuxROG;
@@ -240,7 +271,6 @@ public class AsusACPI
 
         byte[] outBuffer = new byte[16];
         byte[] data = new byte[8];
-        bool result;
 
         data[0] = BitConverter.GetBytes(eventHandle.ToInt32())[0];
         data[1] = BitConverter.GetBytes(eventHandle.ToInt32())[1];
@@ -276,9 +306,7 @@ public class AsusACPI
                 IntPtr.Zero
             );
 
-            //handle = new IntPtr(-1);
-            //throw new Exception("ERROR");
-            _connected = true;
+            _connected = handle != new IntPtr(-1);
 
         }
         catch (Exception ex)
@@ -311,6 +339,13 @@ public class AsusACPI
         if (AppConfig.IsIntelHX())
         {
             MaxTotal = 175;
+            MaxCrossLoad = 125;
+            MaxCPUTemp = 103;
+        }
+
+        if (AppConfig.ContainsModel("GU606"))
+        {
+            MaxCrossLoad = 50;
         }
 
         if (AppConfig.DynamicBoost5())
@@ -318,22 +353,36 @@ public class AsusACPI
             MaxGPUBoost = 5;
         }
 
-        if (AppConfig.DynamicBoost15())
-        {
-            MaxGPUBoost = 15;
-        }
-
         if (AppConfig.DynamicBoost20())
         {
             MaxGPUBoost = 20;
         }
 
-        if (AppConfig.IsAMDLight())
+        if (AppConfig.DynamicBoost15())
+        {
+            MaxGPUBoost = 15;
+        }
+
+        if (AppConfig.IsCPULight())
         {
             MaxTotal = 90;
         }
 
+        if (AppConfig.IsZ1325())
+        {
+            MaxTotal = 93;
+        }
 
+        if (AppConfig.IsOnlyAIMAX())
+        {
+            MaxTotal = 115;
+            MaxCPU = 115;
+        }
+
+        if (AppConfig.ContainsModel("H7607"))
+        {
+            MaxTotal = 95;
+        }
 
     }
 
@@ -422,6 +471,23 @@ public class AsusACPI
     }
 
 
+    public static void DeviceSetWmi(uint DeviceID, int Status)
+    {
+        try
+        {
+            using var wmi = new ManagementObjectSearcher(@"root\wmi", "SELECT * FROM AsusAtkWmi_WMNB").Get().Cast<ManagementObject>().First();
+            var inParams = wmi.GetMethodParameters("DEVS");
+            inParams["Device_ID"] = DeviceID;
+            inParams["Control_status"] = (uint)Status;
+            var result = Convert.ToInt32(wmi.InvokeMethod("DEVS", inParams, null)["result"]);
+            Logger.WriteLine("WMI DEVS = " + Status + " : " + (result == 1 ? "OK" : result));
+        }
+        catch (Exception ex)
+        {
+            Logger.WriteLine("WMI DEVS: " + ex.Message);
+        }
+    }
+
     public int DeviceGet(uint DeviceID)
     {
         byte[] args = new byte[8];
@@ -465,6 +531,16 @@ public class AsusACPI
         return Program.acpi.DeviceSet(VivoBookMode, mode, "VivoMode");
     }
 
+    public int SetPerformanceMode(int mode, string log = "Mode")
+    {
+        if (IsSupported(PerformanceMode)) return DeviceSet(PerformanceMode, mode, log);
+        if (IsSupported(VivoBookMode)) return SetVivoMode(mode);
+
+        int status = DeviceSet(PerformanceMode, mode, log);
+        if (status != 1) status = SetVivoMode(mode);
+        return status;
+    }
+
     public int SetGPUEco(int eco)
     {
         uint ecoEndpoint = GPUEco;
@@ -483,30 +559,23 @@ public class AsusACPI
 
     public int GetFan(AsusFan device)
     {
-        int fan = -1;
-
-        switch (device)
+        uint endpoint = device switch
         {
-            case AsusFan.GPU:
-                fan = Program.acpi.DeviceGet(GPU_Fan);
-                break;
-            case AsusFan.Mid:
-                fan = Program.acpi.DeviceGet(Mid_Fan);
-                break;
-            default:
-                fan = Program.acpi.DeviceGet(CPU_Fan);
-                break;
-        }
+            AsusFan.GPU => GPU_Fan,
+            AsusFan.Mid => Mid_Fan,
+            _ => CPU_Fan,
+        };
 
-        if (fan < 0)
-        {
-            fan += 65536;
-            if (fan <= 0 || fan > 100) fan = -1;
-        }
-
+        int raw = Program.acpi.DeviceGet(endpoint);
+        int fan = raw & 0xFFFF;
+        if (fan > 120 || (fan == 0 && raw < 0)) fan = -1;
         return fan;
     }
 
+    public bool IsMidFanSupported()
+    {
+        return IsSupported(Mid_Fan);
+    }
 
     public int SetFanRange(AsusFan device, byte[] curve)
     {
@@ -541,16 +610,9 @@ public class AsusACPI
 
         int result;
 
-        int defaultScale = (AppConfig.IsFanScale() && (device == AsusFan.CPU || device == AsusFan.GPU)) ? 130 : 100;
-        int fanScale = AppConfig.Get("fan_scale", defaultScale);
+        int fanScale = AppConfig.Get("fan_scale", 100);
 
         if (fanScale != 100 && device == AsusFan.CPU) Logger.WriteLine("Custom fan scale: " + fanScale);
-
-        if (AppConfig.IsSwappedFans())
-        {
-            device = (device == AsusFan.CPU) ? AsusFan.GPU : AsusFan.CPU;
-            Logger.WriteLine("Swapped fan fix");
-        }
 
         for (int i = 8; i < curve.Length; i++) curve[i] = (byte)(Math.Max((byte)0, Math.Min((byte)100, curve[i])) * fanScale / 100);
 
@@ -603,6 +665,16 @@ public class AsusACPI
 
     }
 
+    public byte[] GetFanFloor(AsusFan device)
+    {
+        return DeviceGetBuffer(device switch
+        {
+            AsusFan.GPU => DevsGPUFanFloor,
+            AsusFan.Mid => DevsMidFanFloor,
+            _ => DevsCPUFanFloor
+        });
+    }
+
     public static bool IsInvalidCurve(byte[] curve)
     {
         return curve.Length != 16 || IsEmptyCurve(curve);
@@ -611,6 +683,41 @@ public class AsusACPI
     public static bool IsEmptyCurve(byte[] curve)
     {
         return curve.All(singleByte => singleByte == 0);
+    }
+
+    public (int up, int down) GetFanHysteresis()
+    {
+        int value = DeviceGet(FanHysteresis);
+        if (value < 0)
+        {
+            //Logger.WriteLine($"FanHysteresis Read: not supported ({value})");
+            return (-1, -1);
+        }
+        int up = value & 0xFF;
+        int down = (value >> 8) & 0xFF;
+        Logger.WriteLine($"FanHysteresis Read: up={up} down={down} (raw=0x{value:X4})");
+        return (up, down);
+    }
+
+    public int SetFanHysteresis(int up, int down)
+    {
+        int result = -1;
+        int value = (down << 8) | up;
+
+        if (IsSupported(FanHysteresis))
+        {
+            byte[] payload = new byte[16];
+            int slots = AppConfig.Is("mid_fan") ? 3 : 2;
+            for (int i = 0; i < slots; i++)
+            {
+                payload[i * 4]     = (byte)up;
+                payload[i * 4 + 1] = (byte)down;
+            }
+            Logger.WriteLine($"FanHysteresis Write: up={up} down={down} (per-fan=0x{value:X4}, slots={slots})");
+            result = DeviceSet(FanHysteresis, payload, "FanHysteresis");
+        }
+
+        return result;
     }
 
     public static byte[] FixFanCurve(byte[] curve)
@@ -647,7 +754,16 @@ public class AsusACPI
         count = 0;
         foreach (var pair in pointsFixed.OrderBy(x => x.Key))
         {
-            curve[count] = pair.Key;
+            int x = pair.Key;
+
+            if (AppConfig.IsClampFanDots())
+            {
+                int minX = 30 + (count * 10);
+                int maxX = minX + 10;
+                x = Math.Max(minX, Math.Min(maxX, x));
+            }
+
+            curve[count] = (byte)x;
             curve[count + 8] = pair.Value;
             count++;
         }
@@ -658,64 +774,48 @@ public class AsusACPI
 
     public bool IsXGConnected()
     {
-        return DeviceGet(GPUXGConnected) == 1;
+        return IsSupported(GPUXGConnected) && DeviceGet(GPUXGConnected) == 1;
+    }
+
+    public bool IsExternalDisplayConnected()
+    {
+        int status = DeviceGet(GPUDisplayConnect);
+        return status >= 0 && ((status >> 4) & status & 0xF) > 0;
     }
 
     public bool IsAllAmdPPT()
     {
-        if (_allAMD is null) _allAMD = DeviceGet(PPT_CPUB0) >= 0 && DeviceGet(PPT_GPUC0) < 0 && !AppConfig.IsAMDiGPU();
+        if (_allAMD is null) _allAMD = IsSupported(PPT_CPUB0) && !IsSupported(PPT_GPUC0) && !AppConfig.IsAMDiGPU();
         return (bool)_allAMD;
     }
 
     public bool IsOverdriveSupported()
     {
-        if (_overdrive is null) _overdrive = DeviceGet(ScreenOverdrive) >= 0;
+        if (_overdrive is null) _overdrive = DeviceGet(ScreenOverdriveSupport) == 1;
         return (bool)_overdrive;
+    }
+
+    public bool IsSupported(uint DeviceID)
+    {
+        if (!_supportCache.TryGetValue(DeviceID, out bool supported))
+        {
+            supported = DeviceGet(DeviceID) >= 0;
+            _supportCache[DeviceID] = supported;
+        }
+        return supported;
     }
 
     public bool IsNVidiaGPU()
     {
-        return (!IsAllAmdPPT() && Program.acpi.DeviceGet(GPUEco) >= 0 && !AppConfig.IsAlly());
+        return (!IsAllAmdPPT() && IsSupported(GPUEco) && !AppConfig.IsAlly());
     }
+
+    private static readonly int[] apuMemEnum = [0, 2, 3, 4, 5, 7, 8, 9, 6];
 
     public void SetAPUMem(int memory = 4)
     {
-        if (memory < 0 || memory > 8) return;
-
-        int mem = 0;
-
-        switch (memory)
-        {
-            case 0:
-                mem = 0;
-                break;
-            case 1:
-                mem = 258;
-                break;
-            case 2:
-                mem = 259;
-                break;
-            case 3:
-                mem = 260;
-                break;
-            case 4:
-                mem = 261;
-                break;
-            case 5:
-                mem = 263;
-                break;
-            case 6:
-                mem = 264;
-                break;
-            case 7:
-                mem = 265;
-                break;
-            case 8:
-                mem = 262;
-                break;
-        }
-
-        Program.acpi.DeviceSet(APU_MEM, mem, "APU Mem");
+        if (memory < 0 || memory >= apuMemEnum.Length) return;
+        Program.acpi.DeviceSet(APU_MEM, memory == 0 ? 0 : 0x100 | apuMemEnum[memory], "APU Mem");
     }
 
     public int GetAPUMem()
@@ -723,45 +823,51 @@ public class AsusACPI
         int memory = Program.acpi.DeviceGet(APU_MEM);
         if (memory < 0) return -1;
 
-        switch (memory)
-        {
-            case 256:
-                return 0;
-            case 258:
-                return 1;
-            case 259:
-                return 2;
-            case 260:
-                return 3;
-            case 261:
-                return 4;
-            case 262:
-                return 8;
-            case 263:
-                return 5;
-            case 264:
-                return 6;
-            case 265:
-                return 7;
-            default:
-                return 4;
-        }
+        int index = Array.IndexOf(apuMemEnum, memory - 0x100);
+        return index < 0 ? 4 : index;
     }
 
-    public (int, int) GetCores(bool max = false)
+    public int[] GetVramOptions(out int unitMb)
     {
-        int value = Program.acpi.DeviceGet(max ? CORES_MAX : CORES_CPU);
-        //value = max ? 0x406 : 0x605;
+        unitMb = 0;
+        byte[] buf = DeviceGetLarge(VRAM_MEM);
+        int status = BitConverter.ToInt32(buf, 0);
+
+        if ((status & 0x10000) == 0 || (status & 0x80000) != 0) return [];
+
+        int count = Math.Min(status & 0xFFFF, (buf.Length - 6) / 2);
+        if (count < 2) return [];
+
+        unitMb = (status & 0x20000) != 0 ? 512 : 1;
+
+        int[] options = new int[count];
+        for (int i = 1; i < count; i++) options[i] = BitConverter.ToUInt16(buf, 6 + i * 2);
+
+        return options;
+    }
+
+    public int GetVramMem()
+    {
+        return (int)BitConverter.ToUInt32(DeviceGetLarge(VRAM_MEM), 4);
+    }
+
+    public void SetVramMem(int value)
+    {
+        DeviceSet(VRAM_MEM, value, "VRAM Mem");
+    }
+
+    public (int, int) GetCores(uint device = CORES_CPU)
+    {
+        int value = Program.acpi.DeviceGet(device);
+        Logger.WriteLine("Cores " + device.ToString("X8") + ": " + (value < 0 ? "unsupported" : "0x" + value.ToString("X4")));
 
         if (value < 0) return (-1, -1);
-        Logger.WriteLine("Cores" + (max ? "Max" : "") + ": 0x" + value.ToString("X4"));
-
         return ((value >> 8) & 0xFF, (value) & 0xFF);
     }
 
     public void SetCores(int eCores, int pCores)
     {
-        if (eCores < ECoreMin || eCores > ECoreMax || pCores < PCoreMin || pCores > PCoreMax)
+        if (eCores < 0 || eCores > ECoreMax || pCores < 1 || pCores > PCoreMax)
         {
             Logger.WriteLine($"Incorrect Core config ({eCores}, {pCores})");
             return;
@@ -773,8 +879,7 @@ public class AsusACPI
 
     public string ScanRange()
     {
-        int value;
-        string appPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + "\\GHelper";
+        string appPath = Environment.GetFolderPath(Environment.SpecialFolder.ApplicationData) + "\\MHelper";
         string logFile = appPath + "\\scan.txt";
         using (StreamWriter w = File.AppendText(logFile))
         {
@@ -784,9 +889,21 @@ public class AsusACPI
                 for (uint j = 0x00; j <= 0xFF; j++)
                 {
                     uint id = i + j;
-                    value = DeviceGet(id);
-                    if (value >= 0)
+                    byte[] buf = DeviceGetLarge(id);
+                    uint head = BitConverter.ToUInt32(buf, 0);
+
+                    bool extra = false;
+                    for (int k = 4; k < buf.Length; k++)
+                        if (buf[k] != 0) { extra = true; break; }
+
+                    if (head == 0 && !extra) continue;
+                    if (extra || (head & 0x10000) == 0)
                     {
+                        w.WriteLine(id.ToString("X8") + ": BUF " + BitConverter.ToString(buf));
+                    }
+                    else
+                    {
+                        int value = (int)(head - 0x10000);
                         w.WriteLine(id.ToString("X8") + ": " + value.ToString("X4") + " (" + value + ")");
                     }
                 }
@@ -799,10 +916,23 @@ public class AsusACPI
 
     }
 
-    public void TUFKeyboardBrightness(int brightness)
+    private byte[] DeviceGetLarge(uint DeviceID, int extraIn = 8, int outSize = 64)
+    {
+        byte[] acpiBuf = new byte[8 + 4 + extraIn];
+        byte[] outBuffer = new byte[outSize];
+
+        BitConverter.GetBytes((uint)DSTS).CopyTo(acpiBuf, 0);
+        BitConverter.GetBytes((uint)(4 + extraIn)).CopyTo(acpiBuf, 4);
+        BitConverter.GetBytes((uint)DeviceID).CopyTo(acpiBuf, 8);
+
+        Control(CONTROL_CODE, acpiBuf, outBuffer);
+        return outBuffer;
+    }
+
+    public void TUFKeyboardBrightness(int brightness, string log = "TUF Backlight")
     {
         int param = 0x80 | (brightness & 0x7F);
-        DeviceSet(TUF_KB_BRIGHTNESS, param, "TUF Brightness");
+        DeviceSet(TUF_KB_BRIGHTNESS, param, log);
 
     }
 
@@ -842,17 +972,19 @@ public class AsusACPI
         if (sleep) state = state | ASUS_WMI_KEYBOARD_POWER_SLEEP;
         if (shutdown) state = state | ASUS_WMI_KEYBOARD_POWER_SHUTDOWN;
 
-        state = state | 0x01 << 8;
+        if (!AppConfig.IsNoBacklightSave()) state = state | 0x01 << 8;
 
-        DeviceSet(TUF_KB_STATE, state, "TUF_KB");
-        if (AppConfig.IsVivoZenPro() && DeviceGet(KBD_BACKLIGHT_OOBE) >= 0) DeviceSet(KBD_BACKLIGHT_OOBE, 1, "VIVO OOBE");
+        if (DeviceSet(TUF_KB_STATE, state, "TUF_KB") == 0) DeviceSet(TUF_KB_STATE, state & ~(0x01 << 8), "TUF_KB");
+        if (AppConfig.IsVivoZenPro() && IsSupported(KBD_BACKLIGHT_OOBE)) DeviceSet(KBD_BACKLIGHT_OOBE, 1, "VIVO OOBE");
     }
+
+    private ManagementEventWatcher? watcher;
 
     public void SubscribeToEvents(Action<object, EventArrivedEventArgs> EventHandler)
     {
         try
         {
-            ManagementEventWatcher watcher = new ManagementEventWatcher();
+            watcher = new ManagementEventWatcher();
             watcher.EventArrived += new EventArrivedEventHandler(EventHandler);
             watcher.Scope = new ManagementScope("root\\wmi");
             watcher.Query = new WqlEventQuery("SELECT * FROM AsusAtkWmiEvent");

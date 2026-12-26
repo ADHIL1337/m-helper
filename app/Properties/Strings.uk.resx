@@ -1,4 +1,4 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <root>
   <!-- 
     Microsoft ResX Schema 
@@ -135,6 +135,9 @@
   <data name="AlertDGPUTitle" xml:space="preserve">
     <value>Еко Режим</value>
   </data>
+  <data name="AlertExternalDisplay" xml:space="preserve">
+    <value>Looks like external screen is connected to GPU, disable GPU anyway?</value>
+  </data>
   <data name="AlertUltimateOff" xml:space="preserve">
     <value>Вимкнення ультимативного режиму потребує перезавантаження</value>
   </data>
@@ -147,6 +150,9 @@
   <data name="AllyController" xml:space="preserve">
     <value>Ally Контролер</value>
   </data>
+  <data name="AnimationDirection" xml:space="preserve">
+    <value>Напрямок анімації</value>
+  </data>
   <data name="AnimationSpeed" xml:space="preserve">
     <value>Швидкість Анімації</value>
   </data>
@@ -157,7 +163,7 @@
     <value>Програма вже запущена</value>
   </data>
   <data name="AppAlreadyRunningText" xml:space="preserve">
-    <value>G-Helper вже запущено. Перевірте значок у системному лотку.</value>
+    <value>M-Helper вже запущено. Перевірте значок у системному лотку.</value>
   </data>
   <data name="Apply" xml:space="preserve">
     <value>Застосувати</value>
@@ -172,7 +178,7 @@
     <value>Автоматично застосовувати Windows Power Modes</value>
   </data>
   <data name="APUMemory" xml:space="preserve">
-    <value>Пам'ять призначена на GPU</value>
+    <value>Пам'ять призначена на iGPU</value>
   </data>
   <data name="AsusServicesRunning" xml:space="preserve">
     <value>Кількість запущених сервісів Asus</value>
@@ -262,7 +268,7 @@
     <value>Вимкнена</value>
   </data>
   <data name="BacklightTimeout" xml:space="preserve">
-    <value>Тайм-аут на зарядці / на батареї (0 - УВІМК)</value>
+    <value>Тайм-аут підсвічування: зарядка / батарея</value>
   </data>
   <data name="BacklightTimeoutBattery" xml:space="preserve">
     <value>Тайм-аут підсвітки на батареї</value>
@@ -272,6 +278,9 @@
   </data>
   <data name="Balanced" xml:space="preserve">
     <value>Баланс</value>
+  </data>
+  <data name="Battery" xml:space="preserve">
+    <value>Батарея</value>
   </data>
   <data name="BatteryCharge" xml:space="preserve">
     <value>Заряд</value>
@@ -303,6 +312,12 @@
   <data name="BootSound" xml:space="preserve">
     <value>Звук завантаження</value>
   </data>
+  <data name="BacklightDown" xml:space="preserve">
+    <value>Backlight Down</value>
+  </data>
+  <data name="BacklightUp" xml:space="preserve">
+    <value>Backlight Up</value>
+  </data>
   <data name="Brightness" xml:space="preserve">
     <value>Яскравість</value>
   </data>
@@ -321,6 +336,9 @@
   <data name="Charging" xml:space="preserve">
     <value>Зарядка</value>
   </data>
+  <data name="ClampToGrid" xml:space="preserve">
+    <value>До сітки</value>
+  </data>
   <data name="Color" xml:space="preserve">
     <value>Колір</value>
   </data>
@@ -332,6 +350,9 @@
   </data>
   <data name="CPUBoost" xml:space="preserve">
     <value>CPU Boost</value>
+  </data>
+  <data name="CPUCoresConfiguration" xml:space="preserve">
+    <value>Конфігурація ядер ЦП</value>
   </data>
   <data name="Custom" xml:space="preserve">
     <value>Своє</value>
@@ -369,9 +390,6 @@
   <data name="EcoMode" xml:space="preserve">
     <value>Еко</value>
   </data>
-  <data name="EnableGPUOnShutdown" xml:space="preserve">
-    <value>Увімкнути GPU при вимиканні лептопу</value>
-  </data>
   <data name="EnableOptimusText" xml:space="preserve">
     <value>Вимкнення dGPU коли NVIDIA Display Mode не встановлено в режим Optimus може спричинити проблеми з управлінням яскравістю до наступного перезавантаження. 
 
@@ -383,6 +401,9 @@
   <data name="EnergySettings" xml:space="preserve">
     <value>Налаштування Енергії</value>
   </data>
+  <data name="EnhancedVibration" xml:space="preserve">
+    <value>Enhanced Vibration</value>
+  </data>
   <data name="Export" xml:space="preserve">
     <value>Експортувати Профіль</value>
   </data>
@@ -392,11 +413,17 @@
   <data name="ExtraSettings" xml:space="preserve">
     <value>Додаткові Налаштування</value>
   </data>
+  <data name="ExtremeLowMotionBlur" xml:space="preserve">
+    <value>Extreme Low Motion Blur</value>
+  </data>
   <data name="FactoryDefaults" xml:space="preserve">
     <value>Скинути</value>
   </data>
   <data name="FanCurves" xml:space="preserve">
     <value>Профілі кулерів</value>
+  </data>
+  <data name="FanDragAll" xml:space="preserve">
+    <value>Утримуйте SHIFT, щоб перетягнути всі точки разом</value>
   </data>
   <data name="FanProfileCPU" xml:space="preserve">
     <value>Профіль кулеру CPU</value>
@@ -420,7 +447,7 @@
     <value>Кулери та Потужність</value>
   </data>
   <data name="FlickerFreeDimming" xml:space="preserve">
-    <value>Безмерехтливе Затемнення</value>
+    <value>Затемнення</value>
   </data>
   <data name="FnLock" xml:space="preserve">
     <value>Гарячі клавіші Fn+F працюють без натискання Fn</value>
@@ -430,6 +457,9 @@
   </data>
   <data name="FnLockOn" xml:space="preserve">
     <value>FN-Lock Увімк.</value>
+  </data>
+  <data name="WinLockToggle" xml:space="preserve">
+    <value>Перемикач утримання Win</value>
   </data>
   <data name="GPUBoost" xml:space="preserve">
     <value>Dynamic Boost</value>
@@ -465,10 +495,16 @@
     <value>Temperature Target</value>
   </data>
   <data name="HibernateAfter" xml:space="preserve">
-    <value>Хвилин до режиму глибокого сну з акумулятором (0 - Вимкнено)</value>
+    <value>Час до режиму глибокого сну на акумуляторі</value>
   </data>
   <data name="High" xml:space="preserve">
     <value>Висока</value>
+  </data>
+  <data name="HysteresisDown" xml:space="preserve">
+    <value>Гістерезис вниз</value>
+  </data>
+  <data name="HysteresisUp" xml:space="preserve">
+    <value>Гістерезис вгору</value>
   </data>
   <data name="ImageRotation" xml:space="preserve">
     <value>Поворот</value>
@@ -476,11 +512,17 @@
   <data name="Import" xml:space="preserve">
     <value>Імпорт Профілю</value>
   </data>
+  <data name="InstallPawnIODriver" xml:space="preserve">
+    <value>Встановити драйвер PawnIO (pawnio.eu)</value>
+  </data>
   <data name="KeyBindings" xml:space="preserve">
     <value>Прив'язки клавіш</value>
   </data>
   <data name="Keyboard" xml:space="preserve">
     <value>Клавіатура</value>
+  </data>
+  <data name="KeystoneSound" xml:space="preserve">
+    <value>Звук Keystone</value>
   </data>
   <data name="KillGpuApps" xml:space="preserve">
     <value>Закривати додатки, що використовують GPU, під час переходу в режим Eco</value>
@@ -524,6 +566,9 @@
   <data name="MatrixAudio" xml:space="preserve">
     <value>Аудіо візуалізатор</value>
   </data>
+  <data name="MatrixAudioMode" xml:space="preserve">
+    <value>Visualizer Mode</value>
+  </data>
   <data name="MatrixBanner" xml:space="preserve">
     <value>Бінарний банер</value>
   </data>
@@ -548,8 +593,26 @@
   <data name="MatrixPicture" xml:space="preserve">
     <value>Картинка</value>
   </data>
+  <data name="MatrixRunningText" xml:space="preserve">
+    <value>Running Text</value>
+  </data>
+  <data name="MatrixText" xml:space="preserve">
+    <value>Text</value>
+  </data>
+  <data name="MatrixTimeFormat" xml:space="preserve">
+    <value>Time Format</value>
+  </data>
+  <data name="MatrixDateFormat" xml:space="preserve">
+    <value>Date Format</value>
+  </data>
+  <data name="MatrixFlip" xml:space="preserve">
+    <value>Поворот на 180°</value>
+  </data>
   <data name="MaxRefreshTooltip" xml:space="preserve">
     <value>Максимальна частота оновлення для мінімізації затримок</value>
+  </data>
+  <data name="Medium" xml:space="preserve">
+    <value>Середня</value>
   </data>
   <data name="MinRefreshTooltip" xml:space="preserve">
     <value>Частота 60Гц, щоб зберегти заряд батареї</value>
@@ -561,7 +624,7 @@
     <value>Хвилини</value>
   </data>
   <data name="MouseAngleSnapping" xml:space="preserve">
-    <value>Фіксація Кута</value>
+    <value>Вирівнювання кута / Налаштування</value>
   </data>
   <data name="MouseAutoPowerOff" xml:space="preserve">
     <value>Авто-вимикання</value>
@@ -583,6 +646,45 @@
   </data>
   <data name="MouseSynchronize" xml:space="preserve">
     <value>Синхронізувати з мишею</value>
+  </data>
+  <data name="HeadsetEqualizer" xml:space="preserve">
+    <value>Еквалайзер</value>
+  </data>
+  <data name="HeadsetMicrophoneType" xml:space="preserve">
+    <value>Мікрофон</value>
+  </data>
+  <data name="HeadsetMicBoom" xml:space="preserve">
+    <value>На штанзі</value>
+  </data>
+  <data name="HeadsetMicInline" xml:space="preserve">
+    <value>На кабелі</value>
+  </data>
+  <data name="HeadsetMicExternal" xml:space="preserve">
+    <value>Зовнішній</value>
+  </data>
+  <data name="HeadsetNoiseReduction" xml:space="preserve">
+    <value>Шумозаглушення</value>
+  </data>
+  <data name="HeadsetSidetone" xml:space="preserve">
+    <value>Самопрослуховування</value>
+  </data>
+  <data name="HeadsetVoicePrompt" xml:space="preserve">
+    <value>Мова голосових підказок</value>
+  </data>
+  <data name="HeadsetAdaptiveAnc" xml:space="preserve">
+    <value>Адаптивний ANC</value>
+  </data>
+  <data name="HeadsetAmbient" xml:space="preserve">
+    <value>Зовнішні звуки</value>
+  </data>
+  <data name="HeadsetPromptSound" xml:space="preserve">
+    <value>Звуковий сигнал</value>
+  </data>
+  <data name="Auto" xml:space="preserve">
+    <value>Авто</value>
+  </data>
+  <data name="MouseSyncWithAura" xml:space="preserve">
+    <value>Синхронізувати з ноутбуком</value>
   </data>
   <data name="Multizone" xml:space="preserve">
     <value>Мульти зона</value>
@@ -614,11 +716,20 @@
   <data name="On" xml:space="preserve">
     <value>Увімк.</value>
   </data>
+  <data name="OnAlways" xml:space="preserve">
+    <value>Завжди увімкнено</value>
+  </data>
+  <data name="OnBattery" xml:space="preserve">
+    <value>Від батареї</value>
+  </data>
   <data name="OneZone" xml:space="preserve">
     <value>Одна зона</value>
   </data>
   <data name="OpenGHelper" xml:space="preserve">
-    <value>Відкрити вікно G-Helper</value>
+    <value>Відкрити вікно M-Helper</value>
+  </data>
+  <data name="OptimalDisplayBrightness" xml:space="preserve">
+    <value>Оптимальна яскравість екрана</value>
   </data>
   <data name="Optimized" xml:space="preserve">
     <value>Авто</value>
@@ -665,11 +776,20 @@
   <data name="Quit" xml:space="preserve">
     <value>Вихід</value>
   </data>
+  <data name="ReadLimits" xml:space="preserve">
+    <value>Зчитати ліміти</value>
+  </data>
+  <data name="RearLight" xml:space="preserve">
+    <value>Задня підсвітка</value>
+  </data>
   <data name="Reset" xml:space="preserve">
     <value>Скинути</value>
   </data>
   <data name="RestartGPU" xml:space="preserve">
-    <value>Щось використовує dGPU та запобігає Еко-режиму. Дозвольте G-Helper спробувати перезапустити dGPU у менеджері пристрою? (Будь ласка, продовжуйте на власний ризик)</value>
+    <value>Щось використовує dGPU та запобігає Еко-режиму. Дозвольте M-Helper спробувати перезапустити dGPU у менеджері пристрою? (Будь ласка, продовжуйте на власний ризик)</value>
+  </data>
+  <data name="RestartingNVServices" xml:space="preserve">
+    <value>Restarting NV Services...</value>
   </data>
   <data name="RPM" xml:space="preserve">
     <value>Оберти</value>
@@ -740,6 +860,9 @@
   <data name="ToggleScreen" xml:space="preserve">
     <value>Вимкнути екран</value>
   </data>
+  <data name="ToggleTouchpad" xml:space="preserve">
+    <value>Toggle Touchpad</value>
+  </data>
   <data name="ToggleTouchscreen" xml:space="preserve">
     <value>Сенсорний екран</value>
   </data>
@@ -773,6 +896,12 @@
   <data name="VersionLabel" xml:space="preserve">
     <value>Версія</value>
   </data>
+  <data name="VeryHigh" xml:space="preserve">
+    <value>Висока+</value>
+  </data>
+  <data name="VeryLow" xml:space="preserve">
+    <value>Низька-</value>
+  </data>
   <data name="VibrationStrength" xml:space="preserve">
     <value>Сила вібрації</value>
   </data>
@@ -803,6 +932,9 @@
   <data name="Donate" xml:space="preserve">
     <value>Донат</value>
   </data>
+  <data name="ThankYou" xml:space="preserve">
+    <value>Дякуємо</value>
+  </data>
   <data name="Legend" xml:space="preserve">
     <value>Легенда</value>
   </data>
@@ -819,55 +951,55 @@
     <comment>Updated</comment>
   </data>
   <data name="SlashBounce" xml:space="preserve">
-    <value>Bounce</value>
+    <value>Відскок</value>
   </data>
   <data name="SlashMode" xml:space="preserve">
-    <value>Slash</value>
+    <value>Слеш</value>
   </data>
   <data name="SlashLoading" xml:space="preserve">
-    <value>Loading</value>
+    <value>Завантаження</value>
   </data>
   <data name="SlashBitStream" xml:space="preserve">
-    <value>Bit Stream</value>
+    <value>Бітовий потік</value>
   </data>
   <data name="SlashTransmission" xml:space="preserve">
-    <value>Transmission</value>
+    <value>Трансмісія</value>
   </data>
   <data name="SlashFlow" xml:space="preserve">
-    <value>Flow</value>
+    <value>Потік</value>
   </data>
   <data name="SlashFlux" xml:space="preserve">
     <value>Flux</value>
   </data>
   <data name="SlashPhantom" xml:space="preserve">
-    <value>Phantom</value>
+    <value>Фантом</value>
   </data>
   <data name="SlashSpectrum" xml:space="preserve">
-    <value>Spectrum</value>
+    <value>Спектр</value>
   </data>
   <data name="SlashHazard" xml:space="preserve">
-    <value>Hazard</value>
+    <value>Небезпека</value>
   </data>
   <data name="SlashInterfacing" xml:space="preserve">
-    <value>Interfacing</value>
+    <value>Взаємодія</value>
   </data>
   <data name="SlashRamp" xml:space="preserve">
-    <value>Ramp</value>
+    <value>Рампа</value>
   </data>
   <data name="SlashGameOver" xml:space="preserve">
-    <value>Game Over</value>
+    <value>Кінець гри</value>
   </data>
   <data name="SlashStart" xml:space="preserve">
-    <value>Start</value>
+    <value>Запустити</value>
   </data>
   <data name="SlashBuzzer" xml:space="preserve">
-    <value>Buzzer</value>
+    <value>Дзвінок</value>
   </data>
   <data name="SlashStatic" xml:space="preserve">
-    <value>Static</value>
+    <value>Фіксовано</value>
   </data>
   <data name="SlashBatteryLevel" xml:space="preserve">
-    <value>Battery Level</value>
+    <value>Заряд батареї</value>
   </data>
   <data name="IntervalOff" xml:space="preserve">
     <value>Interval Off</value>
@@ -876,9 +1008,120 @@
     <value>Interval {0}s</value>
   </data>
   <data name="DisableDynamicLighting" xml:space="preserve">
-    <value>Please disable Windows &gt; Dynamic Lighting</value>
+    <value>Вимкніть Windows > &gt; Динамічне освітлення</value>
   </data>
   <data name="AmbientModeResources" xml:space="preserve">
-    <value>Ambient mode may increase resource usage</value>
+    <value>Режим Ambient може збільшити використання ресурсів</value>
+  </data>
+  <data name="MouseMotionSync" xml:space="preserve">
+    <value>Motion Sync</value>
+  </data>
+  <data name="MouseZoneMode" xml:space="preserve">
+    <value>Zone Mode</value>
+  </data>
+  <data name="DisablePCIeASPM" xml:space="preserve">
+    <value>Вимкнути керування станом каналу PCIe (від мережі)</value>
+  </data>
+  <data name="StopStartNVServices" xml:space="preserve">
+    <value>Зупиняти/запускати служби NVIDIA залежно від стану dGPU</value>
+  </data>
+  <data name="ClamshellModeTooltip" xml:space="preserve">
+    <value>Вимкнути сон при закритті кришки, коли підключено живлення та зовнішній монітор</value>
+  </data>
+  <data name="NVPlatformTooltip" xml:space="preserve">
+    <value>Зупиняє служби NVIDIA, коли дискретний GPU вимкнено,
+та автоматично запускає їх, коли GPU ввімкнено</value>
+  </data>
+  <data name="DisablePCIeASPMTooltip" xml:space="preserve">
+    <value>Не дозволяє пристроям PCIe переходити в режими низького енергоспоживання.
+Рекомендується, якщо ви стикаєтеся з випадковими зависаннями або відсутністю реакції апаратного забезпечення.</value>
+  </data>
+  <data name="DisableStandbyNetworking" xml:space="preserve">
+    <value>Вимкнути мережу в режимі Modern Standby</value>
+  </data>
+  <data name="DisableStandbyNetworkingTooltip" xml:space="preserve">
+    <value>Не дозволяє фоновим завданням, як-от Windows Update,
+нагрівати сплячий ноутбук і розряджати акумулятор.</value>
+  </data>
+  <data name="Overlay" xml:space="preserve">
+    <value>Overlay</value>
+  </data>
+  <data name="OverlayChart" xml:space="preserve">
+    <value>Chart</value>
+  </data>
+  <data name="OverlayLabels" xml:space="preserve">
+    <value>Labels</value>
+  </data>
+  <data name="OverlayLoad" xml:space="preserve">
+    <value>Load</value>
+  </data>
+  <data name="OverlayModeComplete" xml:space="preserve">
+    <value>Complete</value>
+  </data>
+  <data name="OverlayModeFull" xml:space="preserve">
+    <value>Full</value>
+  </data>
+  <data name="OverlayModeLight" xml:space="preserve">
+    <value>Light</value>
+  </data>
+  <data name="OverlayOnlyInGames" xml:space="preserve">
+    <value>Overlay only in games</value>
+  </data>
+  <data name="OverlaySize" xml:space="preserve">
+    <value>Size</value>
+  </data>
+  <data name="OverlayTemperatures" xml:space="preserve">
+    <value>Temperatures</value>
+  </data>
+  <data name="OverlayTransparency" xml:space="preserve">
+    <value>Transparency</value>
+  </data>
+  <data name="Power" xml:space="preserve">
+    <value>Живлення</value>
+  </data>
+  <data name="Animations" xml:space="preserve">
+    <value>Анімації</value>
+  </data>
+  <data name="SlashBootAnimation" xml:space="preserve">
+    <value>Анімація ввімкнення та вимкнення</value>
+  </data>
+  <data name="SlashSleepAnimation" xml:space="preserve">
+    <value>Анімація режиму сну</value>
+  </data>
+  <data name="SlashLowBatteryAlert" xml:space="preserve">
+    <value>Сповіщення про низький заряд</value>
+  </data>
+  <data name="SlashBatteryIndicator" xml:space="preserve">
+    <value>Індикатор рівня заряду</value>
+  </data>
+  <data name="SlashDimOnLowBattery" xml:space="preserve">
+    <value>Затемнення при низькому заряді</value>
+  </data>
+  <data name="SystemDefault" xml:space="preserve">
+    <value>За замовчуванням</value>
+  </data>
+  <data name="AnimationPattern" xml:space="preserve">
+    <value>Шаблон анімації</value>
+  </data>
+  <data name="Always" xml:space="preserve">
+    <value>Завжди</value>
+  </data>
+  <data name="TestLayout" xml:space="preserve">
+    <value>Тестова розкладка</value>
+  </data>
+  <data name="FillAll" xml:space="preserve">
+    <value>Заповнити все</value>
+  </data>
+  <data name="Keys" xml:space="preserve">
+    <value>Клавіші</value>
+  </data>
+  <data name="Animation" xml:space="preserve">
+    <value>Анімація</value>
+  </data>
+  <data name="Background" xml:space="preserve">
+    <value>Фон</value>
+  </data>
+  <data name="AmbientBacklight" xml:space="preserve">
+    <value>Датчик зовнішнього освітлення</value>
   </data>
 </root>

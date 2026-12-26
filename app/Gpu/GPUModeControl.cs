@@ -2,7 +2,6 @@
 using GHelper.Gpu.NVidia;
 using GHelper.Helpers;
 using GHelper.USB;
-using Microsoft.Win32;
 using System.Diagnostics;
 
 namespace GHelper.Gpu
@@ -14,6 +13,8 @@ namespace GHelper.Gpu
         public static int gpuMode;
         public static bool? gpuExists = null;
 
+        static bool nvRestartPending;
+
 
         public GPUModeControl(SettingsForm settingsForm)
         {
@@ -24,7 +25,7 @@ namespace GHelper.Gpu
         {
             if (AppConfig.NoGpu())
             {
-                settings.HideGPUModes(false); 
+                settings.HideGPUModes(false);
                 return;
             }
 
@@ -33,6 +34,16 @@ namespace GHelper.Gpu
 
             Logger.WriteLine("Eco flag : " + eco);
             Logger.WriteLine("Mux flag : " + mux);
+
+            if (eco == 1 && HardwareControl.GpuControl?.IsValid == true)
+            {
+                Logger.WriteLine("Eco half-state");
+                if (AppConfig.IsEcoBootFix())
+                {
+                    HardwareControl.DisposeGpuControl();
+                    Task.Run(() => Program.acpi.DeviceSet(AsusACPI.GPUEco, eco, "GPUEco Force Fix"));
+                }
+            }
 
             settings.VisualiseGPUButtons(eco >= 0, mux >= 0);
 
@@ -58,7 +69,9 @@ namespace GHelper.Gpu
             AppConfig.Set("gpu_mode", gpuMode);
             settings.VisualiseGPUMode(gpuMode);
 
-            Aura.CustomRGB.ApplyGPUColor();
+            Aura.CustomRGB.ApplyGPUColor(gpuMode);
+
+            CheckGpuError();
 
         }
 
@@ -83,7 +96,7 @@ namespace GHelper.Gpu
 
             if (CurrentGPU == AsusACPI.GPUModeUltimate)
             {
-                DialogResult dialogResult = MessageBox.Show(Properties.Strings.AlertUltimateOff, Properties.Strings.AlertUltimateTitle, MessageBoxButtons.YesNo);
+                DialogResult dialogResult = settings.ShowMessage(Properties.Strings.AlertUltimateOff, Properties.Strings.AlertUltimateTitle, MessageBoxButtons.YesNo);
                 if (dialogResult == DialogResult.Yes)
                 {
                     status = Program.acpi.DeviceSet(AsusACPI.GPUMux, 1, "GPUMux");
@@ -93,22 +106,27 @@ namespace GHelper.Gpu
             }
             else if (GPUMode == AsusACPI.GPUModeUltimate)
             {
-                DialogResult dialogResult = MessageBox.Show(Properties.Strings.AlertUltimateOn, Properties.Strings.AlertUltimateTitle, MessageBoxButtons.YesNo);
+                if (Program.acpi.DeviceGet(AsusACPI.GPUMux) < 0)
+                {
+                    Logger.WriteLine("Mux not supported");
+                    settings.VisualiseGPUMode();
+                    return;
+                }
+
+                DialogResult dialogResult = settings.ShowMessage(Properties.Strings.AlertUltimateOn, Properties.Strings.AlertUltimateTitle, MessageBoxButtons.YesNo);
                 if (dialogResult == DialogResult.Yes)
                 {
-                    if (AppConfig.NoAutoUltimate())
-                    {
-                        Program.acpi.SetGPUEco(0);
-                        Thread.Sleep(500);
+                    Program.acpi.SetGPUEco(0);
+                    Thread.Sleep(500);
 
-                        int eco = Program.acpi.DeviceGet(AsusACPI.GPUEco);
-                        Logger.WriteLine("Eco flag : " + eco);
-                        if (eco == 1)
-                        {
-                            settings.VisualiseGPUMode();
-                            return;
-                        }
+                    int eco = Program.acpi.DeviceGet(AsusACPI.GPUEco);
+                    Logger.WriteLine("Eco flag : " + eco);
+                    if (eco == 1)
+                    {
+                        settings.VisualiseGPUMode();
+                        return;
                     }
+
                     status = Program.acpi.DeviceSet(AsusACPI.GPUMux, 0, "GPUMux");
                     restart = true;
                     changed = true;
@@ -118,7 +136,7 @@ namespace GHelper.Gpu
             else if (GPUMode == AsusACPI.GPUModeEco)
             {
                 settings.VisualiseGPUMode(GPUMode);
-                SetGPUEco(1, true);
+                SetGPUEco(1);
                 changed = true;
             }
             else if (GPUMode == AsusACPI.GPUModeStandard)
@@ -143,7 +161,7 @@ namespace GHelper.Gpu
 
 
 
-        public void SetGPUEco(int eco, bool hardWay = false)
+        public void SetGPUEco(int eco)
         {
 
             settings.LockGPUModes();
@@ -153,9 +171,13 @@ namespace GHelper.Gpu
 
                 int status = 1;
 
+                Program.modeControl.WaitForApply();
+
                 if (eco == 1)
                 {
                     HardwareControl.KillGPUApps();
+                    HardwareControl.DisposeGpuControl();
+                    if (AppConfig.IsNVPlatform()) NvidiaGpuControl.StopNVService();
                 }
 
                 Logger.WriteLine($"Running eco command {eco}");
@@ -164,9 +186,6 @@ namespace GHelper.Gpu
                 {
 
                     status = Program.acpi.SetGPUEco(eco);
-
-                    if (status == 0 && eco == 1 && hardWay) RestartGPU();
-
                     await Task.Delay(TimeSpan.FromMilliseconds(AppConfig.Get("refresh_delay", 500)));
 
                     settings.Invoke(delegate
@@ -177,16 +196,30 @@ namespace GHelper.Gpu
 
                     if (eco == 0)
                     {
-                        if (AppConfig.IsNVServiceRestart()) NvidiaGpuControl.RestartNVService();
-                        await Task.Delay(TimeSpan.FromMilliseconds(3000));
-                        HardwareControl.RecreateGpuControl();
-                        Program.modeControl.SetGPUClocks(false);
+                        if ((AppConfig.IsNVPlatform() || nvRestartPending) && ProcessHelper.IsUserAdministrator())
+                        {
+                            settings.LockGPUModes(Properties.Strings.RestartingNVServices);
+                            await Task.Delay(TimeSpan.FromMilliseconds(AppConfig.Get("nv_delay", 5000)));
+                            if (AppConfig.IsNVPlatform()) NvidiaGpuControl.RestartNVService();
+                            else NvidiaGpuControl.RestartNvContainer();
+                            nvRestartPending = false;
+                            settings.Invoke(delegate { InitGPUMode(); });
+                            await Task.Delay(TimeSpan.FromMilliseconds(1000));
+                        }
+
+                        await HardwareControl.RecreateGpuControlWithRetry(3, 2);
+                        if (HardwareControl.GpuControl is null) await HardwareControl.RecreateGpuControlWithRetry(3, 5);
+                        CheckGpuError();
+                        CheckStandardHalfState();
                     }
 
-                    if (AppConfig.Is("mode_reapply"))
+                    if (AppConfig.IsModeReapply())
                     {
-                        await Task.Delay(TimeSpan.FromMilliseconds(3000));
+                        await Task.Delay(TimeSpan.FromMilliseconds(1000));
                         Program.modeControl.AutoPerformance();
+                    } else
+                    {
+                        Program.modeControl.SetGPUClocks(false);
                     }
                 }
                 catch (Exception ex)
@@ -199,22 +232,13 @@ namespace GHelper.Gpu
 
         }
 
-        public static bool IsPlugged()
-        {
-            if (SystemInformation.PowerStatus.PowerLineStatus != PowerLineStatus.Online) return false;
-            if (!AppConfig.Is("optimized_usbc")) return true;
+        public static bool IsPlugged() =>
+            Program.currentSource == Program.PowerSource.Barrel ||
+            (Program.currentSource == Program.PowerSource.USBC && !AppConfig.Is("optimized_usbc"));
 
-            if (AppConfig.ContainsModel("FA507")) Thread.Sleep(1000);
+        public static bool suspended = false;
 
-            int chargerMode = Program.acpi.DeviceGet(AsusACPI.ChargerMode);
-            Logger.WriteLine("ChargerStatus: " + chargerMode);
-
-            if (chargerMode <= 0) return true;
-            return (chargerMode & AsusACPI.ChargerBarrel) > 0;
-
-        }
-
-        public bool AutoGPUMode(bool optimized = false)
+        public bool AutoGPUMode(bool optimized = false, int delay = 0)
         {
 
             bool GpuAuto = AppConfig.Is("gpu_auto");
@@ -223,6 +247,12 @@ namespace GHelper.Gpu
             int GpuMode = AppConfig.Get("gpu_mode");
 
             if (!GpuAuto && !ForceGPU) return false;
+
+            if (suspended)
+            {
+                Logger.WriteLine("Skipping GPU Mode switch: Suspend");
+                return false;
+            }
 
             int eco = Program.acpi.DeviceGet(AsusACPI.GPUEco);
             int mux = Program.acpi.DeviceGet(AsusACPI.GPUMux);
@@ -238,6 +268,7 @@ namespace GHelper.Gpu
                 if (eco == 1)
                     if ((GpuAuto && IsPlugged()) || (ForceGPU && GpuMode == AsusACPI.GPUModeStandard))
                     {
+                        if (delay > 0) Thread.Sleep(delay);
                         SetGPUEco(0);
                         return true;
                     }
@@ -248,10 +279,16 @@ namespace GHelper.Gpu
                         if (Program.acpi.IsXGConnected()) return false;
                         if (HardwareControl.IsUsedGPU())
                         {
-                            DialogResult dialogResult = MessageBox.Show(Properties.Strings.AlertDGPU, Properties.Strings.AlertDGPUTitle, MessageBoxButtons.YesNo);
+                            DialogResult dialogResult = settings.ShowMessage(Properties.Strings.AlertDGPU, Properties.Strings.AlertDGPUTitle, MessageBoxButtons.YesNo);
+                            if (dialogResult == DialogResult.No) return false;
+                        }
+                        else if (GpuAuto && Program.acpi.IsExternalDisplayConnected())
+                        {
+                            DialogResult dialogResult = settings.ShowMessage(Properties.Strings.AlertExternalDisplay, Properties.Strings.AlertDGPUTitle, MessageBoxButtons.YesNo);
                             if (dialogResult == DialogResult.No) return false;
                         }
 
+                        if (delay > 0) Thread.Sleep(delay);
                         SetGPUEco(1);
                         return true;
                     }
@@ -261,49 +298,6 @@ namespace GHelper.Gpu
 
         }
 
-
-        public void RestartGPU(bool confirm = true)
-        {
-            if (HardwareControl.GpuControl is null) return;
-            if (!HardwareControl.GpuControl!.IsNvidia) return;
-
-            if (confirm)
-            {
-                DialogResult dialogResult = MessageBox.Show(Properties.Strings.RestartGPU, Properties.Strings.EcoMode, MessageBoxButtons.YesNo);
-                if (dialogResult == DialogResult.No) return;
-            }
-
-            ProcessHelper.RunAsAdmin("gpurestart");
-
-            if (!ProcessHelper.IsUserAdministrator()) return;
-
-            Logger.WriteLine("Trying to restart dGPU");
-
-            Task.Run(async () =>
-            {
-                settings.LockGPUModes("Restarting GPU ...");
-
-                bool status = NvidiaGpuControl.RestartGPU();
-
-                settings.Invoke(delegate
-                {
-                    //labelTipGPU.Text = status ? "GPU Restarted, you can try Eco mode again" : "Failed to restart GPU"; TODO
-                    InitGPUMode();
-                });
-            });
-
-        }
-
-
-        public void InitXGM()
-        {
-            if (Program.acpi.IsXGConnected())
-            {
-                //Program.acpi.DeviceSet(AsusACPI.GPUXGInit, 1, "XG Init");
-                XGM.Init();
-            }
-
-        }
 
         public void ToggleXGM(bool silent = false)
         {
@@ -324,11 +318,12 @@ namespace GHelper.Gpu
                     }
                     else
                     {
-                        DialogResult dialogResult = MessageBox.Show("Did you close all applications running on XG Mobile?", "Disabling XG Mobile", MessageBoxButtons.YesNo);
+                        DialogResult dialogResult = settings.ShowMessage("Did you close all applications running on XG Mobile?", "Disabling XG Mobile", MessageBoxButtons.YesNo);
                         if (dialogResult == DialogResult.Yes)
                         {
                             Program.acpi.DeviceSet(AsusACPI.GPUXG, 0, "GPU XGM");
                             await Task.Delay(TimeSpan.FromSeconds(15));
+                            HardwareControl.RecreateGpuControl();
                         }
                     }
                 }
@@ -340,15 +335,13 @@ namespace GHelper.Gpu
                     else
                         Program.acpi.DeviceSet(AsusACPI.GPUXG, 1, "GPU XGM");
 
-                    InitXGM();
-                    XGM.Light(AppConfig.Is("xmg_light"));
+                    XGM.Init();
 
                     await Task.Delay(TimeSpan.FromSeconds(15));
+                    await HardwareControl.RecreateGpuControlWithRetry(6, 5);
 
-                    if (AppConfig.IsMode("auto_apply"))
+                    if (AppConfig.IsApplyFans())
                         XGM.SetFan(AppConfig.GetFanConfig(AsusFan.XGM));
-
-                    HardwareControl.RecreateGpuControl();
 
                 }
 
@@ -367,40 +360,45 @@ namespace GHelper.Gpu
             }
         }
 
-        public static bool IsHibernationEnabled()
+        public void CaptureNvBootState()
         {
-            try
-            {
-                using (RegistryKey key = Registry.LocalMachine.OpenSubKey(@"SYSTEM\CurrentControlSet\Control\Power"))
-                {
-                    if (key != null)
-                    {
-                        object value = key.GetValue("HibernateEnabled");
-                        if (value is int intValue)
-                        {
-                            return intValue != 0;
-                        }
-                    }
-                }
-            } catch (Exception ex)
-            {
-                Logger.WriteLine("Error checking hibernation status: " + ex.Message);
-            }
-            return true;
+            nvRestartPending = Program.acpi.IsNVidiaGPU() && Program.acpi.DeviceGet(AsusACPI.GPUEco) == 1;
         }
 
-
-        // Manually forcing standard mode on shutdown/hibernate for some exotic cases
-        // https://github.com/seerge/g-helper/pull/855 
-        public void StandardModeFix(bool hibernate = false)
+        public void CheckStandardHalfState()
         {
-            if (!AppConfig.IsGPUFix()) return; // No config entry
-            if (Program.acpi.DeviceGet(AsusACPI.GPUMux) == 0) return; // Ultimate mode
-            if (hibernate && !IsHibernationEnabled()) return;
+            if (gpuMode != AsusACPI.GPUModeStandard || HardwareControl.GpuControl is not null) return;
 
-            Logger.WriteLine("Forcing Standard Mode on " + (hibernate ? "hibernation" : "shutdown"));
+            Logger.WriteLine("Standard half-state");
+            if (!AppConfig.IsStandardForceFix()) return;
+
+            Task.Run(async () =>
+            {
+                Program.acpi.DeviceSet(AsusACPI.GPUEco, 0, "GPUStandard Force Fix");
+                await Task.Delay(TimeSpan.FromMilliseconds(AppConfig.Get("nv_delay", 5000)));
+                HardwareControl.RecreateGpuControl();
+            });
+        }
+
+        public void StandardModeFix()
+        {
+            if (!AppConfig.IsStandardModeFix()) return;
+            if (Program.acpi.DeviceGet(AsusACPI.GPUMux) == 0) return; // Ultimate mode
+
+            Logger.WriteLine("Forcing Standard Mode on shutdown");
             Program.acpi.SetGPUEco(0);
         }
+
+        public static string? gpuError = null;
+
+        public static void CheckGpuError() => Task.Run(() =>
+        {
+            string? error = DeviceHelper.GetGpuError();
+            if (gpuError == error) return;
+            gpuError = error;
+            if (error != null) Logger.WriteLine(error);
+            Program.settingsForm.VisualiseGPUMode();
+        });
 
     }
 }

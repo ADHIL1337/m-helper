@@ -6,6 +6,9 @@ public  interface IGpuControl : IDisposable {
     public string FullName { get; }
     int? GetCurrentTemperature();
     int? GetGpuUse();
+    (long usedMb, long totalMb)? GetVramInfo();
+    float? GetGpuPower();
+    int? GetGpuClock();
     void KillGPUApps();
 
 }

@@ -1,6 +1,9 @@
 using GHelper.Display;
 using GHelper.Helpers;
 using GHelper.Mode;
+using GHelper.Peripherals;
+using GHelper.Peripherals.Keyboard;
+using GHelper.Peripherals.Mouse;
 using GHelper.USB;
 using Microsoft.Win32;
 using System.Diagnostics;
@@ -12,10 +15,14 @@ namespace GHelper.Input
 
     public class InputDispatcher
     {
-        System.Timers.Timer timer = new System.Timers.Timer(1000);
+        System.Timers.Timer timer = new System.Timers.Timer(AppConfig.Get("keyboard_timeout_refresh", 1000));
         public static bool backlightActivity = true;
         public static bool lidClose = false;
         public static bool tentMode = false;
+        private static bool? _fnLock = null;
+        private static string? _asusPath = null;
+
+        private static long lastSleep;
 
         public static Keys keyProfile = (Keys)AppConfig.Get("keybind_profile", (int)Keys.F5);
         public static Keys keyApp = (Keys)AppConfig.Get("keybind_app", (int)Keys.F12);
@@ -26,6 +33,7 @@ namespace GHelper.Input
         public static Keys keyProfile3 = (Keys)AppConfig.Get("keybind_profile_3", (int)Keys.F19);
         public static Keys keyProfile4 = (Keys)AppConfig.Get("keybind_profile_4", (int)Keys.F20);
         public static Keys keyXGM = (Keys)AppConfig.Get("keybind_xgm", (int)Keys.F21);
+        public static Keys keyOverlay = (Keys)AppConfig.Get("keybind_overlay", (int)Keys.O);
 
         public static ModifierKeys keyModifier = GetModifierKeys("modifier_keybind", ModifierKeys.Shift | ModifierKeys.Control);
         public static ModifierKeys keyModifierAlt = GetModifierKeys("modifier_keybind_alt", ModifierKeys.Shift | ModifierKeys.Control | ModifierKeys.Alt);
@@ -48,6 +56,7 @@ namespace GHelper.Input
 
             hook.KeyPressed += new EventHandler<KeyPressedEventArgs>(KeyPressed);
 
+            MKeyControl.ApplyAll();
             RegisterKeys();
 
             timer.Elapsed += Timer_Elapsed;
@@ -88,11 +97,13 @@ namespace GHelper.Input
             if (listener is not null) listener.Dispose();
 
             Program.acpi.DeviceInit();
+            MKeyControl.ApplyAll();
 
-            if (!OptimizationService.IsRunning())
+            if (!AsusService.IsAsusOptimizationRunning())
             {
                 Program.acpi.DeviceGet(AsusACPI.CameraShutter);
                 listener = new KeyboardListener(HandleEvent);
+                InitCamera();
             }
             else
             {
@@ -100,11 +111,14 @@ namespace GHelper.Input
             }
 
             InitBacklightTimer();
+            AmbientLight.Init();
+            MuteLEDInit();
         }
 
         public static void InitFNLock()
         {
-            if (AppConfig.IsHardwareFnLock()) HardwareFnLock(AppConfig.Is("fn_lock"));
+            if (!IsHardwareFnLock()) return;
+            HardwareFnLock(AppConfig.Is("fn_lock"));
         }
 
         public void InitBacklightTimer()
@@ -148,7 +162,7 @@ namespace GHelper.Input
 
             if (!AppConfig.Is("skip_hotkeys"))
             {
-                if (AppConfig.IsDUO())
+                if (AppConfig.IsDUO() || (AppConfig.IsVivoZenPro() && AppConfig.IsOLED()))
                 {
                     hook.RegisterHotKey(keyModifierAlt, Keys.F7);
                     hook.RegisterHotKey(keyModifierAlt, Keys.F8);
@@ -173,10 +187,12 @@ namespace GHelper.Input
                 hook.RegisterHotKey(keyModifier, Keys.F20);
             }
 
+            if (keyOverlay != Keys.None) hook.RegisterHotKey(keyModifierAlt, keyOverlay);
+
             if (!AppConfig.IsZ13() && !AppConfig.IsAlly() && !AppConfig.IsVivoZenPro())
             {
-                if (actionM1 is not null && actionM1.Length > 0) hook.RegisterHotKey(ModifierKeys.None, Keys.VolumeDown);
-                if (actionM2 is not null && actionM2.Length > 0) hook.RegisterHotKey(ModifierKeys.None, Keys.VolumeUp);
+                if (actionM1 is not null && actionM1.Length > 0 && !MKeyControl.IsFirmware("m1")) hook.RegisterHotKey(ModifierKeys.NoRepeat, Keys.VolumeDown);
+                if (actionM2 is not null && actionM2.Length > 0 && !MKeyControl.IsFirmware("m2")) hook.RegisterHotKey(ModifierKeys.NoRepeat, Keys.VolumeUp);
             }
 
             if (AppConfig.IsAlly())
@@ -186,11 +202,12 @@ namespace GHelper.Input
                 hook.RegisterHotKey(keyModifierAlt, Keys.F3);
                 hook.RegisterHotKey(keyModifierAlt, Keys.F4);
                 hook.RegisterHotKey(keyModifierAlt, Keys.F6);
+                hook.RegisterHotKey(keyModifierAlt, Keys.F9);
             }
 
             // FN-Lock group
 
-            if (AppConfig.Is("fn_lock") && !AppConfig.IsHardwareFnLock())
+            if (AppConfig.Is("fn_lock") && !IsHardwareFnLock())
                 for (Keys i = Keys.F1; i <= Keys.F11; i++) hook.RegisterHotKey(ModifierKeys.None, i);
 
             // Arrow-lock group
@@ -202,6 +219,25 @@ namespace GHelper.Input
                 hook.RegisterHotKey(ModifierKeys.None, Keys.Down);
             }
 
+            foreach (ushort code in GetActiveMouseComboCarriers())
+                hook.RegisterHotKey(ModifierKeys.None, Keys.F13 + (code - 0x0068));
+
+            for (int slot = 0; slot < AsusKeyboard.LaunchSlots; slot++)
+                if (AsusKeyboard.LaunchCommand(slot).Length > 0)
+                    hook.RegisterHotKey(ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt, Keys.F1 + slot);
+
+        }
+
+        private static IEnumerable<ushort> GetActiveMouseComboCarriers()
+        {
+            var seen = new HashSet<ushort>();
+            foreach (var m in PeripheralsProvider.SnapshotMice())
+            {
+                if (!m.HasButtonBindings() || m.ButtonBindings is null) continue;
+                foreach (ushort code in m.ButtonBindings)
+                    if (AsusMouse.CombosByCode.ContainsKey(code) && seen.Add(code))
+                        yield return code;
+            }
         }
 
 
@@ -229,18 +265,10 @@ namespace GHelper.Input
         }
 
 
-        static void CustomKey(string configKey = "m3")
+        static void RunKeyCommand(string command, bool launchOnNoKeys = true)
         {
-            string command = AppConfig.GetString(configKey + "_custom");
             int[] hexKeys = new int[0];
-
-            try
-            {
-                hexKeys = ParseHexValues(command);
-            }
-            catch
-            {
-            }
+            try { hexKeys = ParseHexValues(command); } catch { }
 
             switch (hexKeys.Length)
             {
@@ -257,10 +285,14 @@ namespace GHelper.Input
                     KeyboardHook.KeyKeyKeyKeyPress((Keys)hexKeys[0], (Keys)hexKeys[1], (Keys)hexKeys[2], (Keys)hexKeys[3]);
                     break;
                 default:
-                    LaunchProcess(command);
+                    if (launchOnNoKeys && !string.IsNullOrWhiteSpace(command)) LaunchProcess(command);
                     break;
             }
+        }
 
+        static void CustomKey(string configKey = "m3")
+        {
+            RunKeyCommand(AppConfig.GetString(configKey + "_custom"));
         }
 
 
@@ -295,7 +327,7 @@ namespace GHelper.Input
 
         static void SetBrightnessDimming(int delta)
         {
-            int brightness = VisualControl.SetBrightness(delta: delta);
+            int brightness = VisualControl.SetBrightness(delta: Math.Sign(delta) * AppConfig.Get("brightness_step", 10));
             if (brightness >= 0)
                 Program.toast.RunToast(brightness + "%", (delta < 0) ? ToastIcon.BrightnessDown : ToastIcon.BrightnessUp);
         }
@@ -305,8 +337,29 @@ namespace GHelper.Input
 
             Logger.WriteLine(e.Key.ToString() + " " + e.Modifier.ToString());
 
+            if (e.Modifier == (ModifierKeys.Control | ModifierKeys.Shift | ModifierKeys.Alt)
+                && e.Key >= Keys.F1 && e.Key < Keys.F1 + AsusKeyboard.LaunchSlots)
+            {
+                string command = AsusKeyboard.LaunchCommand(e.Key - Keys.F1);
+                if (command.Length > 0)
+                {
+                    LaunchProcess(command);
+                    return;
+                }
+            }
+
             if (e.Modifier == ModifierKeys.None)
             {
+                if (e.Key >= Keys.F13 && e.Key <= Keys.F24)
+                {
+                    ushort code = (ushort)(0x68 + (e.Key - Keys.F13));
+                    if (AsusMouse.CombosByCode.TryGetValue(code, out var combo))
+                    {
+                        RunKeyCommand(combo.ResolveCommand(), launchOnNoKeys: false);
+                        return;
+                    }
+                }
+
                 if (AppConfig.NoMKeys())
                 {
                     switch (e.Key)
@@ -463,6 +516,7 @@ namespace GHelper.Input
                 if (e.Key == keyProfile3) modeControl.SetPerformanceMode(3, true);
                 if (e.Key == keyProfile4) modeControl.SetPerformanceMode(4, true);
                 if (e.Key == keyXGM) Program.settingsForm.gpuControl.ToggleXGM(true);
+                if (e.Key == keyOverlay) Program.settingsForm.BeginInvoke(() => Program.settingsForm.ToggleOverlay(true));
 
                 switch (e.Key)
                 {
@@ -482,10 +536,15 @@ namespace GHelper.Input
                         ToggleTouchScreen();
                         break;
                     case Keys.F7:
-                        SetScreenpad(-10);
+                        if (AppConfig.IsDUO()) SetScreenpad(-10);
+                        else SetBrightnessDimming(-10);
                         break;
                     case Keys.F8:
-                        SetScreenpad(10);
+                        if (AppConfig.IsDUO()) SetScreenpad(10);
+                        else SetBrightnessDimming(10);
+                        break;
+                    case Keys.F9:
+                        Program.settingsForm.BeginInvoke(Program.settingsForm.allyControl.ToggleFPSLimit, true);
                         break;
                     case Keys.F13:
                         ToggleScreenRate();
@@ -500,7 +559,6 @@ namespace GHelper.Input
                         break;
                 }
             }
-
 
             if (e.Modifier == (ModifierKeys.Control))
             {
@@ -536,17 +594,30 @@ namespace GHelper.Input
 
         public static void KeyProcess(string name = "m3")
         {
+            if (name == "m4" && Control.ModifierKeys == (Keys.Control | Keys.Shift | Keys.Alt))
+            {
+                Thread.Sleep(3000);
+                if ((User32.GetAsyncKeyState(0x11) & User32.GetAsyncKeyState(0x10) & User32.GetAsyncKeyState(0x12) & 0x8000) != 0)
+                {
+                    Program.acpi.DeviceSet(AsusACPI.GPUMux, 1, "MUX hybrid recovery");
+                    Process.Start(new ProcessStartInfo("shutdown", "/r /t 1") { CreateNoWindow = true, UseShellExecute = false });
+                }
+                return;
+            }
+
             string action = AppConfig.GetString(name);
 
             if (action is null || action.Length <= 1)
             {
                 if (name == "m4")
                     action = "ghelper";
+                if (name == "m5")
+                    action = "performance";
                 if (name == "fnf4")
                     action = "aura";
                 if (name == "fnf5")
                     action = "performance";
-                if (name == "m3" && !OptimizationService.IsRunning())
+                if (name == "m3" && !AsusService.IsAsusOptimizationRunning())
                     action = "micmute";
                 if (name == "fnc")
                     action = "fnlock";
@@ -560,6 +631,18 @@ namespace GHelper.Input
             {
                 case "mute":
                     KeyboardHook.KeyPress(Keys.VolumeMute);
+                    break;
+                case "volume_down":
+                    KeyboardHook.KeyPress(Keys.VolumeDown);
+                    break;
+                case "volume_up":
+                    KeyboardHook.KeyPress(Keys.VolumeUp);
+                    break;
+                case "backlight_down":
+                    SetBacklight(-1);
+                    break;
+                case "backlight_up":
+                    SetBacklight(1);
                     break;
                 case "play":
                     KeyboardHook.KeyPress(Keys.MediaPlayPause);
@@ -584,7 +667,7 @@ namespace GHelper.Input
                     Program.settingsForm.BeginInvoke(Program.settingsForm.CycleAuraMode, Control.ModifierKeys == Keys.Shift ? -1 : 1);
                     break;
                 case "visual":
-                    Program.settingsForm.BeginInvoke(Program.settingsForm.CycleVisualMode);
+                    Program.settingsForm.BeginInvoke(Program.settingsForm.CycleVisualMode, Control.ModifierKeys == Keys.Shift ? -1 : 1);
                     break;
                 case "performance":
                     modeControl.CyclePerformanceMode(Control.ModifierKeys == Keys.Shift);
@@ -604,6 +687,9 @@ namespace GHelper.Input
                     break;
                 case "fnlock":
                     ToggleFnLock();
+                    break;
+                case "overlay":
+                    Program.settingsForm.BeginInvoke(() => Program.settingsForm.ToggleOverlay(true));
                     break;
                 case "micmute":
                     ToggleMic();
@@ -632,6 +718,9 @@ namespace GHelper.Input
                 case "touchscreen":
                     ToggleTouchScreen();
                     break;
+                case "touchpad":
+                    ToggleTouchpadEvent(true);
+                    break;
                 default:
                     break;
             }
@@ -640,7 +729,18 @@ namespace GHelper.Input
 
         static void MuteLED()
         {
-            Program.acpi.DeviceSet(AsusACPI.SoundMuteLed, Audio.IsMuted() ? 1 : 0, "SoundLed");
+            Thread.Sleep(500);
+            MuteLED(Audio.IsMuted());
+        }
+
+        static void MuteLED(bool muted)
+        {
+            Program.acpi.DeviceSet(AsusACPI.SoundMuteLed, muted ? 1 : 0, "SoundLed");
+        }
+
+        static void MicMuteLED(bool muted)
+        {
+            if (AppConfig.IsDUO()) AsusHid.WriteInput([AsusHid.INPUT_ID, 0xD0, 0x7C, muted ? (byte)0x01 : (byte)0x00], "USB MicmuteLed");
         }
 
         static void ToggleTouchScreen()
@@ -659,6 +759,15 @@ namespace GHelper.Input
             bool muteStatus = Audio.ToggleMicMute();
             Program.toast.RunToast(muteStatus ? Properties.Strings.Muted : Properties.Strings.Unmuted, muteStatus ? ToastIcon.MicrophoneMute : ToastIcon.Microphone);
             if (AppConfig.IsVivoZenbook()) Program.acpi.DeviceSet(AsusACPI.MicMuteLed, muteStatus ? 1 : 0, "MicmuteLed");
+            MicMuteLED(muteStatus);
+        }
+
+        static void MuteLEDInit()
+        {
+            if (!AppConfig.IsVivoZenbook()) return;
+            if (Program.acpi.IsSupported(AsusACPI.MicMuteLed)) Program.acpi.DeviceSet(AsusACPI.MicMuteLed, Audio.IsMicMuted() ? 1 : 0, "MicmuteLedInit");
+            MicMuteLED(Audio.IsMicMuted());
+            if (Program.acpi.IsSupported(AsusACPI.SoundMuteLed)) Audio.SubscribeMute(MuteLED);
         }
 
         static bool GetTouchpadState()
@@ -684,13 +793,15 @@ namespace GHelper.Input
                 AsusHid.WriteInput([AsusHid.INPUT_ID, 0xF4, 0x6B], "USB Touchpad");
             } else
             {
-                KeyboardHook.KeyKeyKeyPress(Keys.LWin, Keys.LControlKey, Keys.F24, 50);
+                KeyboardHook.KeyKeyKeyPress(Keys.LWin, Keys.LControlKey, Keys.F24, 50, 50);
             }
 
         }
 
         static void SleepEvent()
         {
+            if (Math.Abs(DateTimeOffset.Now.ToUnixTimeMilliseconds() - lastSleep) < 1000) return;
+            lastSleep = DateTimeOffset.Now.ToUnixTimeMilliseconds();
             Program.acpi.DeviceSet(AsusACPI.UniversalControl, AsusACPI.KB_Sleep, "Sleep");
         }
 
@@ -701,6 +812,18 @@ namespace GHelper.Input
 
             Program.settingsForm.BeginInvoke(Program.inputDispatcher.RegisterKeys);
             Program.toast.RunToast("Arrow-Lock " + (arLock == 1 ? Properties.Strings.On : Properties.Strings.Off), ToastIcon.FnLock);
+        }
+
+        public static bool IsHardwareFnLock()
+        {
+            if (AppConfig.IsHardwareFnLock()) return true;
+            if (_fnLock is null)
+            {
+                var fnLockStatus = Program.acpi.DeviceGet(AsusACPI.FnLock);
+                Logger.WriteLine("FnLock Support: " + fnLockStatus);
+                _fnLock = fnLockStatus >= 0;
+            }
+            return (bool)_fnLock;
         }
 
         public static void HardwareFnLock(bool fnLock)
@@ -714,7 +837,7 @@ namespace GHelper.Input
             bool fnLock = !AppConfig.Is("fn_lock");
             AppConfig.Set("fn_lock", fnLock ? 1 : 0);
 
-            if (AppConfig.IsHardwareFnLock())
+            if (IsHardwareFnLock())
                 HardwareFnLock(fnLock);
             else
                 Program.settingsForm.BeginInvoke(Program.inputDispatcher.RegisterKeys);
@@ -722,6 +845,11 @@ namespace GHelper.Input
             Program.settingsForm.BeginInvoke(Program.settingsForm.VisualiseFnLock);
 
             Program.toast.RunToast(fnLock ? Properties.Strings.FnLockOn : Properties.Strings.FnLockOff, ToastIcon.FnLock);
+        }
+
+        public static void ToggleWinLock()
+        {
+            Program.toast.RunToast(Properties.Strings.WinLockToggle);
         }
 
         public static void SetSlateMode(int status)
@@ -748,12 +876,13 @@ namespace GHelper.Input
 
             if (slateState >= 0) SetSlateMode(slateState);
             if (tabletState && touchpadState || !tabletState && !touchpadState) ToggleTouchpad();
-
         }
 
         static int GetTentState()
         {
             var tentState = Program.acpi.DeviceGet(AsusACPI.TentState);
+            // TentState is sticky on some convertibles (e.g. ProArt PX13); cross-check TabletState.
+            if (tentState > 0 && Program.acpi.DeviceGet(AsusACPI.TabletState) == AsusACPI.Tablet_Notebook) tentState = 0;
             Logger.WriteLine($"Tent: {tentState}");
             return tentState;
         }
@@ -768,6 +897,13 @@ namespace GHelper.Input
 
         static void HandleEvent(int EventID)
         {
+            string carrier = MKeyControl.CarrierSlot(EventID);
+            if (carrier is not null)
+            {
+                KeyProcess(carrier);
+                return;
+            }
+
             // The ROG Ally uses different M-key codes.
             // We'll special-case the translation of those.
             if (AppConfig.IsAlly())
@@ -778,7 +914,11 @@ namespace GHelper.Input
                     // This is both the M1 and M2 keys.
                     // There's a way to differentiate, apparently, but it isn't over USB or any other obvious protocol.
                     case 165:
+                        Program.settingsForm.BeginInvoke(() => Program.hardwareOverlay?.SetDragKey(true));
                         KeyProcess("paddle");
+                        return;
+                    case 0:
+                        Program.settingsForm.BeginInvoke(() => Program.hardwareOverlay?.SetDragKey(false));
                         return;
                     // The Command Center ("play-looking") button below the select key.
                     case 166:
@@ -786,6 +926,7 @@ namespace GHelper.Input
                         return;
                     // The M4/ROG key.
                     case 56:
+                    case 147:
                         KeyProcess("m4");
                         return;
                     case 162:
@@ -822,6 +963,7 @@ namespace GHelper.Input
                     case 181:    // FN + Numpad Enter
                         KeyProcess("fne");
                         return;
+                    case 93:    // GoPro key
                     case 174:   // FN+F5
                     case 153:   // FN+F5 OLD MODELS
                         modeControl.CyclePerformanceMode(Control.ModifierKeys == Keys.Shift);
@@ -839,7 +981,7 @@ namespace GHelper.Input
                         KeyProcess("fnc");
                         return;
                     case 189: // Tablet mode
-                        TabletMode();
+                        AutoKeyboard();
                         return;
                     case 197: // FN+F2
                         SetBacklight(-1);
@@ -865,7 +1007,7 @@ namespace GHelper.Input
                 }
             }
 
-            if (!OptimizationService.IsRunning())
+            if (!AsusService.IsAsusOptimizationRunning())
                 HandleOptimizationEvent(EventID);
 
         }
@@ -879,7 +1021,8 @@ namespace GHelper.Input
                     if (Control.ModifierKeys == Keys.Shift)
                     {
                         if (AppConfig.IsDUO()) SetScreenpad(-10);
-                        else Program.settingsForm.BeginInvoke(Program.settingsForm.CycleMatrix, -1);
+                        else if (Program.settingsForm.matrixControl.IsValid) Program.settingsForm.BeginInvoke(Program.settingsForm.CycleMatrix, -1);
+                        else SetBacklight(-1);
                     }
                     else if (Control.ModifierKeys == Keys.Control && AppConfig.IsOLED())
                     {
@@ -894,7 +1037,8 @@ namespace GHelper.Input
                     if (Control.ModifierKeys == Keys.Shift)
                     {
                         if (AppConfig.IsDUO()) SetScreenpad(10);
-                        else Program.settingsForm.BeginInvoke(Program.settingsForm.CycleMatrix, 1);
+                        else if (Program.settingsForm.matrixControl.IsValid) Program.settingsForm.BeginInvoke(Program.settingsForm.CycleMatrix, 1);
+                        else SetBacklight(1);
                     }
                     else if (Control.ModifierKeys == Keys.Control && AppConfig.IsOLED())
                     {
@@ -912,7 +1056,8 @@ namespace GHelper.Input
                     ToggleTouchpadEvent();
                     break;
                 case 108: // FN+F11
-                    SleepEvent();
+                    if (!AppConfig.IsHardwareHotkeys()) SleepEvent();
+                    else lastSleep = DateTimeOffset.Now.ToUnixTimeMilliseconds();
                     break;
                 case 106: // Screenpad button on DUO
                     if (Control.ModifierKeys == Keys.Shift)
@@ -930,11 +1075,14 @@ namespace GHelper.Input
                 case 78:    // Fn + ESC
                     ToggleFnLock();
                     return;
+                case 79:    // Fn + Win
+                    ToggleWinLock();
+                    return;
                 case 75:    // Fn + Arrow Lock
                     ToggleArrowLock();
                     return;
                 case 136:    // FN + F12
-                    if (!AppConfig.IsNoAirplaneMode()) Program.acpi.DeviceSet(AsusACPI.UniversalControl, AsusACPI.Airplane, "Airplane");
+                    if (!AppConfig.IsHardwareHotkeys()) Program.acpi.DeviceSet(AsusACPI.UniversalControl, AsusACPI.Airplane, "Airplane");
                     return;
                 case 50:
                     // Sound Mute Event
@@ -976,7 +1124,7 @@ namespace GHelper.Input
 
             if (tentMode)
             {
-                tentMode = GetTentState() > 0; 
+                tentMode = GetTentState() > 0;
                 if (tentMode)
                 {
                     Logger.WriteLine("Skipping Backlight Init: Tent Mode");
@@ -984,21 +1132,27 @@ namespace GHelper.Input
                 }
             }
 
+            Aura.Init();
+
             if (!AppConfig.Is("skip_aura"))
             {
-                Aura.Init();
                 Aura.ApplyPower();
+                SetBacklightAuto();
+                Aura.ApplyWheel();
                 Aura.ApplyAura();
+            } else
+            {
+                Logger.WriteLine("Skipping Aura");
             }
-
-            SetBacklightAuto(true);
         }
 
 
-        public static void SetBacklightAuto(bool init = false)
+        public static void SetBacklightAuto()
         {
             if (lidClose || tentMode) return;
-            Aura.ApplyBrightness(GetBacklight(), "Auto", init);
+            Aura.ApplyBrightness(GetBacklight(), "Auto");
+            backlightActivity = true;
+            AmbientLight.Reset();
         }
 
         public static void StartupBacklight()
@@ -1025,12 +1179,15 @@ namespace GHelper.Input
             else
                 AppConfig.Set("keyboard_brightness", backlight);
 
-            if (force || !OptimizationService.IsRunning())
+            var extraForm = Program.settingsForm.extraForm;
+            if (extraForm != null && extraForm.Text != "") extraForm.VisualiseBacklight(backlight);
+
+            if (force || !AsusService.IsAsusOptimizationRunning())
             {
                 Aura.ApplyBrightness(backlight, "HotKey");
             }
 
-            if (!OptimizationService.IsOSDRunning())
+            if (!AsusService.IsOSDRunning())
             {
                 string[] backlightNames = new string[] { Properties.Strings.BacklightOff, Properties.Strings.BacklightLow, Properties.Strings.BacklightMid, Properties.Strings.BacklightMax };
                 Program.toast.RunToast(backlightNames[backlight], delta > 0 ? ToastIcon.BacklightUp : ToastIcon.BacklightDown);
@@ -1058,68 +1215,95 @@ namespace GHelper.Input
             ScreenControl.ToggleScreenRate();
         }
 
+
+        private static string GetAsusPath()
+        {
+            if (_asusPath == null)
+            {
+                try
+                {
+                    using (var searcher = new ManagementObjectSearcher(@"Select * from Win32_SystemDriver WHERE Name='ATKWMIACPIIO'"))
+                    {
+                        foreach (var driver in searcher.Get())
+                        {
+                            string path = driver["PathName"].ToString();
+                            _asusPath = Path.GetDirectoryName(path);
+                            break;
+                        }
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Logger.WriteLine(ex.Message);
+                }
+            }
+
+            return _asusPath;
+        }
+
         public static void ToggleCamera()
         {
             int cameraShutter = Program.acpi.DeviceGet(AsusACPI.CameraShutter);
             Logger.WriteLine("Camera Shutter status: " + cameraShutter);
 
-            if (cameraShutter == 0)
-            {
-                Program.acpi.DeviceSet(AsusACPI.CameraShutter, 1, "CameraShutterOn");
-                Program.toast.RunToast($"Camera Off");
-            }
-            else if (cameraShutter == 1)
-            {
-                Program.acpi.DeviceSet(AsusACPI.CameraShutter, 0, "CameraShutterOff");
-                Program.toast.RunToast($"Camera On");
-            }
-            else if (cameraShutter == 1048577)
-            {
-                Program.acpi.DeviceSet(AsusACPI.CameraShutter, 5, "CameraShutter");
-                Program.toast.RunToast($"Camera Off");
-            }
-            else if (cameraShutter == 1048576)
-            {
-                Program.acpi.DeviceSet(AsusACPI.CameraShutter, 4, "CameraShutter");
-                Program.toast.RunToast($"Camera On");
-            }
-            else if (cameraShutter == 262144)
-            {
-                Program.toast.RunToast($"Camera Off");
-            }
-            else if (cameraShutter == 262145)
-            {
-                Program.toast.RunToast($"Camera On");
-            }
-            else
-            {
-                if (!ProcessHelper.IsUserAdministrator()) return;
+            int state = cameraShutter & 1;
+            int feature = cameraShutter & ~1;
 
-                string CameraRegistryKeyPath = @"HKEY_LOCAL_MACHINE\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\webcam";
-                string CameraRegistryValueName = "Value";
+            switch (feature)
+            {
+                case 0x00000:
+                    Program.acpi.DeviceSet(AsusACPI.CameraShutter, state ^ 1,
+                        state == 0 ? "CameraShutterOn" : "CameraShutterOff");
+                    Program.toast.RunToast(state == 0 ? "Camera Off" : "Camera On");
+                    break;
+                case 0x40000:
+                    Program.toast.RunToast(state == 0 ? "Camera Off" : "Camera On");
+                    break;
+                case 0xC0000:
+                    SetCamera(state ^ 1);
+                    break;
+                case 0x100000:
+                    Program.acpi.DeviceSet(AsusACPI.CameraShutter, 4 | state, "CameraShutter");
+                    Program.toast.RunToast(state == 0 ? "Camera On" : "Camera Off");
+                    break;
+                default:
+                    SetCamera(2);
+                    break;
+            }
+        }
 
-                try
+        private static void SetCamera(int status, bool toast = true)
+        {
+            string asusPath = GetAsusPath();
+
+            var cameraStatus = AppConfig.Get("camera_status");
+            if (status == 2 && cameraStatus >= 0) status = cameraStatus > 0 ? 0 : 1;
+
+            var result = ProcessHelper.RunCMD($"{asusPath}\\AsusHotkey.exe", $"-MFCameraCommand {status} 1 0", asusPath);
+            var cameraLedStatus = Program.acpi.DeviceGet(AsusACPI.CameraLed);
+            Logger.WriteLine("Camera LED: " + cameraLedStatus);
+            AppConfig.Set("camera_status", status);
+            if (toast)
+            {
+                string statusText = status switch
                 {
-                    var status = (string?)Registry.GetValue(CameraRegistryKeyPath, CameraRegistryValueName, "");
-
-                    if (status == "Allow") status = "Deny";
-                    else if (status == "Deny") status = "Allow";
-                    else
+                    0 => "On",
+                    1 => "Off",
+                    _ => cameraLedStatus switch
                     {
-                        Logger.WriteLine("Unknown camera status");
-                        return;
+                        0 => "On",
+                        1 => "Off",
+                        _ => "Toggled"
                     }
-
-                    Registry.SetValue(CameraRegistryKeyPath, CameraRegistryValueName, status, RegistryValueKind.String);
-                    Program.acpi.DeviceSet(AsusACPI.CameraLed, (status == "Deny" ? 1 : 0), "Camera");
-                    Program.toast.RunToast($"Camera " + (status == "Deny" ? "Off" : "On"));
-
-                }
-                catch (Exception ex)
-                {
-                    Logger.WriteLine(ex.ToString());
-                }
+                };
+                Program.toast.RunToast($"Camera {statusText}");
             }
+        }
+
+        private static void InitCamera()
+        {
+            var cameraStatus = AppConfig.Get("camera_status");
+            if (cameraStatus >= 0) SetCamera(cameraStatus, false);
         }
 
         private static System.Threading.Timer screenpadActionTimer;
@@ -1185,7 +1369,7 @@ namespace GHelper.Input
         {
             if (!AppConfig.IsDUO()) return;
             int brightness = AppConfig.Get("screenpad");
-            if (brightness >= 0) ApplyScreenpadAction(brightness);
+            if (brightness != -1) ApplyScreenpadAction(brightness);
         }
 
         public static void SetStatusLED(bool status)
@@ -1208,10 +1392,7 @@ namespace GHelper.Input
             if (string.IsNullOrEmpty(command)) return;
             try
             {
-                if (command.StartsWith("shutdown"))
-                    ProcessHelper.RunCMD("cmd", "/C " + command);
-                else
-                    RestrictedProcessHelper.RunAsRestrictedUser(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "cmd.exe"), "/C " + command);
+                RestrictedProcessHelper.RunAsRestrictedUser(command);
             }
             catch (Exception ex)
             {
@@ -1221,11 +1402,22 @@ namespace GHelper.Input
 
         static void WatcherEventArrived(object sender, EventArrivedEventArgs e)
         {
-            if (e.NewEvent is null) return;
-            int EventID = int.Parse(e.NewEvent["EventID"].ToString());
-            Logger.WriteLine("WMI event " + EventID);
-            if (AppConfig.NoWMI()) return;
-            HandleEvent(EventID);
+            try
+            {
+                if (e.NewEvent is null) return;
+                int EventID = int.Parse(e.NewEvent["EventID"].ToString());
+                Logger.WriteLine("WMI event " + EventID);
+                if (AppConfig.NoWMI()) return;
+
+                if (EventID == 123) Program.OnChargerEvent();
+                if (EventID == 186 || EventID == 194) Program.settingsForm.VisualizeXGM();
+
+                HandleEvent(EventID);
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteLine("WMI event error: " + ex.Message);
+            }
         }
     }
 }

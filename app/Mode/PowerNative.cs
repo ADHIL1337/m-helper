@@ -64,6 +64,12 @@ namespace GHelper.Mode
         private static Guid GUID_SYSTEM_BUTTON_SUBGROUP = new Guid("4f971e89-eebd-4455-a8de-9e59040e7347");
         private static Guid GUID_LIDACTION = new Guid("5CA83367-6E45-459F-A27B-476B1D01C936");
 
+        private static Guid GUID_SUB_PCIEXPRESS = new Guid("501a4d13-42af-4429-9fd1-a8218c268e20");
+        private static Guid GUID_PCI_EXPRESS_ASPM = new Guid("ee12f906-d277-404b-b6da-e5fa1a576df5");
+
+        private static Guid GUID_SUB_NONE = new Guid("fea3413e-7e05-4911-9a71-700331f1c294");
+        private static Guid GUID_CONNECTIVITY_IN_STANDBY = new Guid("f15576e8-98b7-4186-b944-eafa664402d9");
+
         [DllImportAttribute("powrprof.dll", EntryPoint = "PowerGetActualOverlayScheme")]
         public static extern uint PowerGetActualOverlayScheme(out Guid ActualOverlayGuid);
 
@@ -160,7 +166,9 @@ namespace GHelper.Mode
             else
             {
                 // Power plan from config or defaulting to balanced
-                SetPowerPlan(AppConfig.GetModeString("scheme"));
+                string plan = AppConfig.GetModeString("scheme");
+                if (Program.currentSource == Program.PowerSource.USBC && AppConfig.GetModeString("scheme_usbc") is string usbc) plan = usbc;
+                SetPowerPlan(plan);            
             }
 
             if (!overlays.Contains(scheme)) return;
@@ -204,6 +212,8 @@ namespace GHelper.Mode
                     return POWER_TURBO;
                 case 2: //silent
                     return POWER_SILENT;
+                case 3:
+                    return PLAN_HIGH_PERFORMANCE;
                 default: // balanced
                     return POWER_BALANCED;
             }
@@ -212,6 +222,67 @@ namespace GHelper.Mode
         public static void SetPowerMode(int mode)
         {
             SetPowerMode(GetDefaultPowerMode(mode));
+        }
+
+        public static int GetASPM()
+        {
+            Guid activeSchemeGuid = GetActiveScheme();
+            IntPtr activeIndex;
+
+            PowerReadACValueIndex(IntPtr.Zero,
+                    activeSchemeGuid,
+                    GUID_SUB_PCIEXPRESS,
+                    GUID_PCI_EXPRESS_ASPM, out activeIndex);
+
+            return activeIndex.ToInt32();
+        }
+
+        public static void SetASPM(int status = 0)
+        {
+            Guid activeSchemeGuid = GetActiveScheme();
+            var currentASPM = GetASPM();
+            if (currentASPM == status) return;
+
+            var hrAC = PowerWriteACValueIndex(
+                IntPtr.Zero,
+                activeSchemeGuid,
+                GUID_SUB_PCIEXPRESS,
+                GUID_PCI_EXPRESS_ASPM,
+                status);
+
+            PowerSetActiveScheme(IntPtr.Zero, activeSchemeGuid);
+            Logger.WriteLine($"Changed AC ASPM {currentASPM} -> {status}");
+        }
+
+        public static void SetBalancedASPM(int status = 0)
+        {
+            if (GetActiveScheme().ToString() != PLAN_BALANCED) return;
+            SetASPM(status);
+        }
+
+        public static void SetConnectivityInStandby(int ac = 0, int dc = 0)
+        {
+            Guid activeSchemeGuid = GetActiveScheme();
+
+            using var key = Registry.LocalMachine.OpenSubKey($@"SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\{activeSchemeGuid}\{GUID_CONNECTIVITY_IN_STANDBY}");
+            if (key != null && (int?)key.GetValue("ACSettingIndex") == ac && (int?)key.GetValue("DCSettingIndex") == dc) return;
+
+            var hrAC = PowerWriteACValueIndex(
+                IntPtr.Zero,
+                activeSchemeGuid,
+                GUID_SUB_NONE,
+                GUID_CONNECTIVITY_IN_STANDBY,
+                ac);
+
+            var hrDC = PowerWriteDCValueIndex(
+                IntPtr.Zero,
+                activeSchemeGuid,
+                GUID_SUB_NONE,
+                GUID_CONNECTIVITY_IN_STANDBY,
+                dc);
+
+            PowerSetActiveScheme(IntPtr.Zero, activeSchemeGuid);
+            Logger.WriteLine($"Connectivity in Standby {ac}/{dc}: " + (hrAC == 0 && hrDC == 0 ? "OK" : $"{hrAC}/{hrDC}"));
         }
 
         public static int GetLidAction(bool ac)
@@ -329,6 +400,15 @@ namespace GHelper.Mode
             public Byte SystemStatusFlag;
             public Int32 BatteryLifeTime;
             public Int32 BatteryFullLifeTime;
+        }
+
+        [DllImport("ntdll.dll")]
+        static extern int RtlPublishWnfStateData(ulong StateName, IntPtr TypeId, byte[] Buffer, int Length, IntPtr ExplicitScope);
+
+        public static void SetEnergySaver(bool status)
+        {
+            int result = RtlPublishWnfStateData(0x41C6013DA3BC3075, IntPtr.Zero, BitConverter.GetBytes(status ? 1 : 2), 4, IntPtr.Zero);
+            Logger.WriteLine($"Energy Saver {status}: {result}");
         }
 
         public static bool GetBatterySaverStatus()

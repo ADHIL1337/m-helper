@@ -1,6 +1,6 @@
 ﻿using GHelper.Helpers;
 using System.Diagnostics;
-using System.Net;
+using System.Net.Http;
 using System.Reflection;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -12,7 +12,13 @@ namespace GHelper.AutoUpdate
 
         SettingsForm settings;
 
-        public string versionUrl = "http://github.com/seerge/g-helper/releases";
+        // Your fork as "owner/m-helper". Empty = no update checks.
+        // Never point this at seerge/g-helper: the updater would replace M-Helper with G-Helper.
+        const string GitHubRepo = "";
+
+        public string versionUrl = "https://github.com/" + GitHubRepo + "/releases";
+        public bool update = false;
+
         static long lastUpdate;
 
         public AutoUpdateControl(SettingsForm settingsForm)
@@ -24,6 +30,8 @@ namespace GHelper.AutoUpdate
 
         public void CheckForUpdates()
         {
+            if (GitHubRepo.Length == 0) return;
+
             // Run update once per 12 hours
             if (Math.Abs(DateTimeOffset.Now.ToUnixTimeSeconds() - lastUpdate) < 43200) return;
             lastUpdate = DateTimeOffset.Now.ToUnixTimeSeconds();
@@ -35,8 +43,24 @@ namespace GHelper.AutoUpdate
             });
         }
 
+        public void Update()
+        {
+            if (update)
+            {
+                Task.Run(() =>
+                {
+                    CheckForUpdatesAsync(true);
+                });
+            } else
+            {
+                LoadReleases();
+            }
+        }
+
         public void LoadReleases()
         {
+            if (GitHubRepo.Length == 0) return;
+
             try
             {
                 Process.Start(new ProcessStartInfo(versionUrl) { UseShellExecute = true });
@@ -47,7 +71,7 @@ namespace GHelper.AutoUpdate
             }
         }
 
-        async void CheckForUpdatesAsync()
+        async void CheckForUpdatesAsync(bool force = false)
         {
 
             if (AppConfig.Is("skip_updates")) return;
@@ -57,8 +81,8 @@ namespace GHelper.AutoUpdate
 
                 using (var httpClient = new HttpClient())
                 {
-                    httpClient.DefaultRequestHeaders.Add("User-Agent", "C# App");
-                    var json = await httpClient.GetStringAsync("https://api.github.com/repos/seerge/g-helper/releases/latest");
+                    httpClient.DefaultRequestHeaders.Add("User-Agent", "M-Helper App");
+                    var json = await httpClient.GetStringAsync("https://api.github.com/repos/" + GitHubRepo + "/releases/latest");
                     var config = JsonSerializer.Deserialize<JsonElement>(json);
                     var tag = config.GetProperty("tag_name").ToString().Replace("v", "");
                     var assets = config.GetProperty("assets");
@@ -81,10 +105,11 @@ namespace GHelper.AutoUpdate
                     if (gitVersion.CompareTo(appVersion) > 0)
                     {
                         versionUrl = url;
-                        settings.SetVersionLabel(Properties.Strings.DownloadUpdate + ": " + tag, true);
+                        update = true;
+                        settings.SetVersionLabel(Properties.Strings.DownloadUpdate + $": {appVersion.Major}.{appVersion.Minor}.{appVersion.Build} → {tag}", true);
 
                         string[] args = Environment.GetCommandLineArgs();
-                        if (args.Length > 1 && args[1] == "autoupdate")
+                        if (force || args.Length > 1 && args[1] == "autoupdate")
                         {
                             AutoUpdate(url);
                             return;
@@ -92,7 +117,7 @@ namespace GHelper.AutoUpdate
 
                         if (AppConfig.GetString("skip_version") != tag)
                         {
-                            DialogResult dialogResult = MessageBox.Show(Properties.Strings.DownloadUpdate + ": G-Helper " + tag + "?", "Update", MessageBoxButtons.YesNo);
+                            DialogResult dialogResult = settings.ShowMessage(Properties.Strings.DownloadUpdate + ": M-Helper " + tag + "?", "Update", MessageBoxButtons.YesNo);
                             if (dialogResult == DialogResult.Yes)
                                 AutoUpdate(url);
                             else
@@ -131,24 +156,36 @@ namespace GHelper.AutoUpdate
             string exeName = Path.GetFileName(exeLocation);
             string zipLocation = exeDir + "\\" + zipName;
 
-            using (WebClient client = new WebClient())
+            using (HttpClient client = new HttpClient())
             {
-                try
-                {
-                    client.DownloadFile(uri, zipLocation);
-                }
-                catch (Exception ex)
-                {
-                    Logger.WriteLine(ex.Message);
-                    ProcessHelper.RunAsAdmin("autoupdate");
-                }
 
+                client.DefaultRequestHeaders.Add("User-Agent", "M-Helper App");
                 Logger.WriteLine(requestUri);
                 Logger.WriteLine(exeDir);
                 Logger.WriteLine(zipName);
                 Logger.WriteLine(exeName);
 
-                string command = $"$ErrorActionPreference = \"Stop\"; Set-Location -Path '{EscapeString(exeDir)}'; Wait-Process -Name \"GHelper\"; Expand-Archive \"{zipName}\" -DestinationPath . -Force; Remove-Item \"{zipName}\" -Force; \".\\{exeName}\"; ";
+                try
+                {
+                    var bytes = await client.GetByteArrayAsync(uri);
+                    File.WriteAllBytes(zipLocation, bytes);
+                    Logger.WriteLine($"Downloaded {bytes.Length}b: {zipLocation} (exists={File.Exists(zipLocation)}, size={new FileInfo(zipLocation).Length})");
+                }
+                catch (Exception ex)
+                {
+                    Logger.WriteLine(ex.Message);
+                    if (!ProcessHelper.IsUserAdministrator())
+                    {
+                        ProcessHelper.RunAsAdmin("autoupdate");
+                        Application.Exit();
+                    } else
+                    {
+                        LoadReleases();
+                    }
+                    return;
+                }
+
+                string command = $"$ErrorActionPreference = \"Stop\"; Set-Location -Path '{EscapeString(exeDir)}'; Wait-Process -Name \"MHelper\"; Expand-Archive \"{zipName}\" -DestinationPath . -Force; Remove-Item \"{zipName}\" -Force; \".\\{exeName}\"; ";
                 Logger.WriteLine(command);
 
                 try

@@ -4,6 +4,24 @@ namespace GHelper.Helpers
 {
     internal class Audio
     {
+        static AudioEndpointVolume? endpointVolume; // keeps the COM callback alive
+
+        public static void SubscribeMute(Action<bool> onMuteChange)
+        {
+            try
+            {
+                using var enumerator = new MMDeviceEnumerator();
+                endpointVolume = enumerator.GetDefaultAudioEndpoint(DataFlow.Render, Role.Multimedia).AudioEndpointVolume;
+                bool muted = endpointVolume.Mute;
+                onMuteChange(muted);
+                endpointVolume.OnVolumeNotification += (data) => { if (data.Muted != muted) onMuteChange(muted = data.Muted); };
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteLine("Error subscribing to volume notifications: " + ex.Message);
+            }
+        }
+
         public static bool ToggleMicMute()
         {
             using (var enumerator = new MMDeviceEnumerator())
@@ -23,6 +41,23 @@ namespace GHelper.Helpers
                 Logger.WriteLine(mmDevice.ToString() + ":" + status);
 
                 return status;
+            }
+        }
+
+        public static bool IsMicMuted()
+        {
+            try
+            {
+                using (var deviceEnumerator = new MMDeviceEnumerator())
+                {
+                    var commDevice = deviceEnumerator.GetDefaultAudioEndpoint(DataFlow.Capture, Role.Communications);
+                    return commDevice.AudioEndpointVolume.Mute;
+                }
+            }
+            catch (Exception ex)
+            {
+                Logger.WriteLine("Error checking mic mute status: " + ex.Message);
+                return false; // Assume not muted in case of error
             }
         }
 

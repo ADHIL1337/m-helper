@@ -1,7 +1,7 @@
 ﻿using System.Runtime.InteropServices;
 
 
-public class NativeMethods
+public static class NativeMethods
 {
 
     internal struct LASTINPUTINFO
@@ -25,6 +25,9 @@ public class NativeMethods
     private const int WM_SYSCOMMAND = 0x0112;
     private const int SC_MONITORPOWER = 0xF170;
     private const int MONITOR_OFF = 2;
+
+    [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
+    public static extern int RegisterWindowMessage(string lpString);
 
     [DllImport("user32.dll", CharSet = CharSet.Auto, SetLastError = true)]
     private static extern IntPtr SendMessage(nint hWnd, int hMsg, int wParam, int lParam);
@@ -66,12 +69,21 @@ public class NativeMethods
     internal const uint DEVICE_NOTIFY_SERVICE_HANDLE = 0x1;
     internal const int WM_POWERBROADCAST = 0x0218;
     internal const int PBT_POWERSETTINGCHANGE = 0x8013;
+    internal const int PBT_APMSUSPEND = 0x0004;
+    internal const int PBT_APMRESUMESUSPEND = 0x0007;
+    internal const int PBT_APMRESUMEAUTOMATIC = 0x0012;
 
     [DllImport("User32.dll", SetLastError = true)]
     internal static extern IntPtr RegisterPowerSettingNotification(IntPtr hWnd, [In] Guid PowerSettingGuid, uint Flags);
 
     [DllImport("User32.dll", SetLastError = true)]
     internal static extern bool UnregisterPowerSettingNotification(IntPtr hWnd);
+
+    [DllImport("User32.dll", SetLastError = true)]
+    internal static extern IntPtr RegisterSuspendResumeNotification(IntPtr hRecipient, uint Flags);
+
+    [DllImport("User32.dll", SetLastError = true)]
+    internal static extern bool UnregisterSuspendResumeNotification(IntPtr handle);
 
     [StructLayout(LayoutKind.Sequential, Pack = 4)]
     internal struct POWERBROADCAST_SETTING
@@ -95,6 +107,8 @@ public class NativeMethods
         public static Guid MonitorPowerGuid { get; } = new Guid("02731015-4510-4526-99e6-e5a17ebd1aea");
         // 0=Battery Saver Off, 1=Battery Saver On.
         public static Guid PowerSavingStatus { get; } = new Guid("E00958C0-C213-4ACE-AC77-FECCED2EEEA5");
+        // Win11 24H2 Energy Saver: 0=Off, 1=Standard, 2=High Savings
+        public static Guid EnergySaverStatus { get; } = new Guid("550E8400-E29B-41D4-A716-446655440000");
 
         // Windows 8+: 0=Off, 1=On, 2=Dimmed
         public static Guid SessionDisplayStatus { get; } = new Guid("2B84C20E-AD23-4ddf-93DB-05FFBD7EFCA5");
