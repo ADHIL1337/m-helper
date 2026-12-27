@@ -172,6 +172,7 @@ namespace GHelper
                 PeripheralsProvider.DetectAllAsusMice();
                 PeripheralsProvider.DetectAllAsusKeyboards();
                 PeripheralsProvider.DetectAllAsusHeadsets();
+                PeripheralsProvider.DetectAtkMouse();
                 Peripherals.Mouse.Models.StrixArion.Detect();
             });
             PeripheralsProvider.RegisterForDeviceEvents();

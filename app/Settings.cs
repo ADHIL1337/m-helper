@@ -2195,7 +2195,7 @@ namespace GHelper
 
                 Image? baseIcon = m.DeviceType() switch
                 {
-                    PeripheralType.Mouse => ((AsusMouse)m).Icon(),
+                    PeripheralType.Mouse => m is AsusMouse asus ? asus.Icon() : Properties.Resources.icons8_maus_48,
                     PeripheralType.Keyboard => Properties.Resources.icons8_keyboard_48,
                     PeripheralType.Headset => Properties.Resources.icons8_headphones_48,
                     _ => null,
@@ -2257,6 +2257,8 @@ namespace GHelper
             }
         }
 
+        private AtkMouseSettings? atkSettings;
+
         private void ButtonPeripheral_Click(object? sender, EventArgs e)
         {
             if (mouseSettings is not null)
@@ -2286,6 +2288,20 @@ namespace GHelper
             if (iph is null)
             {
                 //Can only happen when the user hits the button in the exact moment a device is disconnected.
+                return;
+            }
+
+            if (iph is AtkMouse atk)
+            {
+                if (atkSettings is null || atkSettings.IsDisposed)
+                {
+                    atkSettings = new AtkMouseSettings(atk) { TopMost = AppConfig.Is("topmost") };
+                    atkSettings.Show();
+                }
+                else
+                {
+                    atkSettings.Close();
+                }
                 return;
             }
 

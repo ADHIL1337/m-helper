@@ -16,6 +16,23 @@ namespace GHelper.Peripherals
 
         private const int OMNI_PID = 0x1ACE;
 
+        private static AtkMouse? atkMouse;
+
+        public static void UpdatePeripheralsView() => UpdateSettingsView();
+
+        public static void DetectAtkMouse()
+        {
+            AtkMouse? found = AtkMouse.Find();
+            lock (_LOCK)
+            {
+                if (found?.DevicePath == atkMouse?.DevicePath) return;
+                atkMouse = found;
+            }
+            Logger.WriteLine("ATK mouse " + (found is null ? "disconnected" : "receiver found"));
+            found?.SynchronizeDevice();
+            UpdateSettingsView();
+        }
+
         public static List<AsusMouse> ConnectedMice = new List<AsusMouse>();
         public static List<AsusKeyboard> ConnectedKeyboards = new List<AsusKeyboard>();
         public static List<AsusHeadset> ConnectedHeadsets = new List<AsusHeadset>();
@@ -86,7 +103,7 @@ namespace GHelper.Peripherals
 
         public static bool IsAnyPeripheralConnect()
         {
-            return IsMouseConnected() || IsKeyboardConnected() || IsHeadsetConnected();
+            return IsMouseConnected() || IsKeyboardConnected() || IsHeadsetConnected() || atkMouse is not null;
         }
 
         public static List<IPeripheral> AllPeripherals()
@@ -97,6 +114,7 @@ namespace GHelper.Peripherals
                 l.AddRange(ConnectedMice);
                 l.AddRange(ConnectedKeyboards);
                 l.AddRange(ConnectedHeadsets);
+                if (atkMouse is not null) l.Add(atkMouse);
             }
             return l;
         }
@@ -838,6 +856,7 @@ namespace GHelper.Peripherals
             DetectAllAsusMice();
             DetectAllAsusKeyboards();
             DetectAllAsusHeadsets();
+            DetectAtkMouse();
             if (AppConfig.IsDetachableKeyboard()) {
                 Program.inputDispatcher.Init();
                 Input.InputDispatcher.InitFNLock();
