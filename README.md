@@ -42,7 +42,7 @@ Do not run M-Helper together with other fan, EC or tuning tools (MSI Center, Dra
 Needs the .NET 10 SDK.
 
 ```
-dotnet publish app/GHelper.sln -c Release
+dotnet publish app/GHelper.sln -c Release --runtime win-x64 -p:PublishSingleFile=true -p:DebugType=none --no-self-contained
 ```
 
 Output: `app/bin/x64/Release/net10.0-windows/publish/MHelper.exe`

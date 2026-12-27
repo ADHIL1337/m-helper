@@ -14,7 +14,7 @@ namespace GHelper.AutoUpdate
 
         // Your fork as "owner/m-helper". Empty = no update checks.
         // Never point this at seerge/g-helper: the updater would replace M-Helper with G-Helper.
-        const string GitHubRepo = "";
+        const string GitHubRepo = "ADHIL1337/m-helper";
 
         public string versionUrl = "https://github.com/" + GitHubRepo + "/releases";
         public bool update = false;
