@@ -545,7 +545,8 @@ namespace GHelper
             panelPawnIO.Visible   = installed;
             panelDownload.Visible = !installed;
 
-            if (installed)
+            // MSI sets its own visibility below. Running both hides and re-shows the panels (flicker)
+            if (installed && !IntelCpu.IsTarget)
             {
                 panelTitleAdvanced.Visible = CpuInfo.IsSupportedUV();
                 labelRisky.Visible         = CpuInfo.IsSupportedUV();
@@ -559,6 +560,11 @@ namespace GHelper
                 panelTitleTemp.Visible = panelTemperature.Visible = false; // Ryzen only
             }
 
+            VisualiseAdvancedValues();
+        }
+
+        private void VisualiseAdvancedValues()
+        {
             labelUV.Text     = trackUV.Value.ToString();
             labelUViGPU.Text = trackUViGPU.Value.ToString();
 
@@ -570,7 +576,7 @@ namespace GHelper
             AppConfig.SetMode("auto_uv", 0);
             checkApplyUV.Enabled = checkApplyUV.Checked = false;
 
-            VisualiseAdvanced();
+            VisualiseAdvancedValues(); // no layout work while dragging
 
             AppConfig.SetMode("cpu_temp", trackTemp.Value);
             AppConfig.SetMode("cpu_uv", trackUV.Value);
