@@ -10,7 +10,7 @@ M-Helper is an unofficial, modified version. It is not affiliated with MSI, ASUS
 - CPU and GPU fan curves, and Cooler Boost
 - Fan speed (RPM) in the main window
 - Battery charge limit
-- SteelSeries per-key RGB keyboard (USB `1038:1122`): single steady colour, 4 brightness levels
+- SteelSeries per-key RGB keyboard (USB `1038:1122`): single colour, per-key colours, SteelSeries effects, off
 
 ## Tested hardware
 
