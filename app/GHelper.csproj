@@ -73,6 +73,9 @@
   </ItemGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Intel\msi_presets.json">
+      <LogicalName>GHelper.msi_presets.json</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Pawn\RyzenSMU.bin">
       <LogicalName>GHelper.RyzenSMU.bin</LogicalName>
     </EmbeddedResource>

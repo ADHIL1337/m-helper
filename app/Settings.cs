@@ -1322,32 +1322,66 @@ namespace GHelper
             InitRearLight();
         }
 
-        // MSI: per-key RGB driven as a single zone
+        // MSI: single colour, per-key colours or a SteelSeries effect
+        private readonly List<string> msiKbModes = new();
+
         private void InitMsiBacklight()
         {
+            msiKbModes.Clear();
             comboKeyboard.Items.Clear();
-            comboKeyboard.Items.AddRange(new object[] { "Backlight: Off", "Backlight: Low", "Backlight: Medium", "Backlight: High" });
-            comboKeyboard.SelectedIndex = Math.Clamp(AppConfig.Get("msi_kb_level", 3), 0, 3);
-            buttonKeyboardColor.SwatchColor = Intel.MsiKeyboard.SavedColor;
 
-            comboKeyboard.SelectionChangeCommitted += (_, _) =>
+            void Add(string mode, string label)
             {
-                AppConfig.Set("msi_kb_level", comboKeyboard.SelectedIndex);
-                Task.Run(Intel.MsiKeyboard.ApplySaved);
-            };
-            Task.Run(Intel.MsiKeyboard.ApplySaved);
+                msiKbModes.Add(mode);
+                comboKeyboard.Items.Add(label);
+            }
+
+            Add(Intel.MsiKeyboard.Static, "Single colour");
+            Add(Intel.MsiKeyboard.PerKey, "Per-key colours");
+            foreach (var name in Intel.MsiKeyboard.Effects)
+                Add(Intel.MsiKeyboard.EffectPrefix + name, "Effect: " + System.Globalization.CultureInfo.InvariantCulture.TextInfo.ToTitleCase(name));
+            Add(Intel.MsiKeyboard.Off, "Off");
+
+            comboKeyboard.SelectedIndex = Math.Max(0, msiKbModes.IndexOf(Intel.MsiKeyboard.SavedMode ?? Intel.MsiKeyboard.Static));
+            VisualiseMsiBacklight();
+
+            comboKeyboard.SelectionChangeCommitted += (_, _) => ApplyMsiMode();
+            Task.Run(() => Intel.MsiKeyboard.ApplySaved(force: false)); // on load: skip if unchanged
         }
+
+        private void ApplyMsiMode()
+        {
+            if (comboKeyboard.SelectedIndex < 0) return;
+            AppConfig.Set("msi_kb_mode", msiKbModes[comboKeyboard.SelectedIndex]);
+            VisualiseMsiBacklight();
+            Task.Run(() => Intel.MsiKeyboard.ApplySaved());
+        }
+
+        // Colour button applies to single and per-key modes only
+        private void VisualiseMsiBacklight()
+        {
+            var mode = msiKbModes[comboKeyboard.SelectedIndex];
+            buttonKeyboardColor.Enabled = mode == Intel.MsiKeyboard.Static || mode == Intel.MsiKeyboard.PerKey;
+            buttonKeyboardColor.SwatchColor = Intel.MsiKeyboard.SavedColor;
+        }
+
+        private MsiKeysForm? msiKeysForm;
 
         private void PickMsiColor()
         {
+            if (msiKbModes[comboKeyboard.SelectedIndex] == Intel.MsiKeyboard.PerKey)
+            {
+                if (msiKeysForm == null || msiKeysForm.IsDisposed) msiKeysForm = new MsiKeysForm();
+                if (!msiKeysForm.Visible) msiKeysForm.Show(this);
+                msiKeysForm.Activate();
+                return;
+            }
+
             using var dialog = new ColorDialog { Color = Intel.MsiKeyboard.SavedColor, FullOpen = true };
             if (dialog.ShowDialog(this) != DialogResult.OK) return;
 
             AppConfig.Set("msi_kb_color", dialog.Color.ToArgb());
-            if (comboKeyboard.SelectedIndex < 1) comboKeyboard.SelectedIndex = 3; // picking a colour turns it on
-            AppConfig.Set("msi_kb_level", comboKeyboard.SelectedIndex);
-            buttonKeyboardColor.SwatchColor = dialog.Color;
-            Task.Run(Intel.MsiKeyboard.ApplySaved);
+            ApplyMsiMode();
         }
 
         public void SetAura()
@@ -1430,6 +1464,15 @@ namespace GHelper
 
         public void CycleAuraMode(int delta)
         {
+            if (comboKeyboard.Items.Count == 0) return;
+            if (Intel.IntelCpu.IsTarget)
+            {
+                int count = comboKeyboard.Items.Count;
+                comboKeyboard.SelectedIndex = (comboKeyboard.SelectedIndex + (delta > 0 ? 1 : count - 1)) % count;
+                ApplyMsiMode();
+                Program.toast.RunToast(comboKeyboard.GetItemText(comboKeyboard.SelectedItem), ToastIcon.BacklightUp);
+                return;
+            }
             if (delta > 0)
             {
                 if (comboKeyboard.SelectedIndex < comboKeyboard.Items.Count - 1)
