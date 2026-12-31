@@ -1980,6 +1980,17 @@ namespace GHelper
             }
         }
 
+        // MSI: only Eco and Standard
+        public void ShowMsiGpuModes()
+        {
+            VisualiseGPUButtons(true, false);
+            buttonOptimized.Visible = false;
+            if (menuOptimized is not null) menuOptimized.Visible = false;
+            buttonEco.Visible = buttonStandard.Visible = true;
+            tableGPU.ColumnCount = 3;
+            panelGPU.Visible = true;
+        }
+
         public void HideGPUModes(bool gpuExists)
         {
             isGpuSection = false;

@@ -11,6 +11,10 @@ namespace GHelper.Intel
     public sealed class IntelTuning
     {
         public const uint MSR_OC_MAILBOX = 0x150;
+        public const uint MSR_PLATFORM_INFO = 0x0CE;
+        public const uint MSR_TEMPERATURE_TARGET = 0x1A2;
+        public const int MinTemp = 75, MaxTemp = 100;
+        private const ulong TempOffsetMask = 0x3FUL << 24;   // bits 29:24, degrees below TjMax
         public const uint MSR_RAPL_POWER_UNIT = 0x606;
         public const uint MSR_PKG_POWER_LIMIT = 0x610;
 
@@ -102,6 +106,26 @@ namespace GHelper.Intel
 
         public bool RestorePower()
             => !_originalPower.HasValue || _msr.WriteMsr(MSR_PKG_POWER_LIMIT, _originalPower.Value);
+
+        // TjMax and how far below it the CPU starts to throttle
+        public (int tjMax, int offset)? ReadTemp()
+        {
+            if (!_msr.ReadMsr(MSR_TEMPERATURE_TARGET, out ulong raw)) return null;
+            int tjMax = (int)((raw >> 16) & 0xFF);
+            if (tjMax < 85 || tjMax > 115) return null;    // not a believable reading
+            return (tjMax, (int)((raw & TempOffsetMask) >> 24));
+        }
+
+        // Changes only the offset bits. True only if the CPU reports the new value back.
+        public bool SetTempOffset(int offset)
+        {
+            if (offset < 0 || offset > 0x3F) return false;
+            if (!_msr.ReadMsr(MSR_PLATFORM_INFO, out ulong info) || (info & (1UL << 30)) == 0) return false;
+            if (!_msr.ReadMsr(MSR_TEMPERATURE_TARGET, out ulong raw)) return false;
+            ulong value = (raw & ~TempOffsetMask) | ((ulong)offset << 24);
+            if (!_msr.WriteMsr(MSR_TEMPERATURE_TARGET, value)) return false;
+            return ReadTemp()?.offset == offset;
+        }
 
         // Zero offsets and restore the power limits seen before the first change.
         public bool Reset()

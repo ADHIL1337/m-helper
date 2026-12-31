@@ -272,6 +272,11 @@ namespace GHelper
                 trackUViGPU.Maximum = 0;
                 labelLeftUV.Text = "CPU core + cache (mV)";
                 labelLeftUViGPU.Text = "Intel iGPU (mV)";
+                // Shorter warning, so Read Limits fits in the window below the temp slider
+                labelRisky.Text = "Undervolting is risky: it can crash or shut down the laptop. Start small.";
+                FitRiskyLabel();
+                trackTemp.Minimum = IntelTuning.MinTemp;
+                trackTemp.Maximum = IntelTuning.MaxTemp;
             }
 
             comboPowerMode.DropDownStyle = ComboBoxStyle.DropDownList;
@@ -323,6 +328,11 @@ namespace GHelper
             checkFanClamp.Click += CheckFanClamp_Click;
 
             if (IntelCpu.IsTarget) fanRpm = false; // RPM labels are based on ASUS fan limits
+
+            // Advanced tab can be taller than the window: fill the space and scroll
+            panelAdvanced.AutoSize = false;
+            panelAdvanced.Dock = DockStyle.Fill;
+            panelAdvanced.AutoScroll = true;
 
             ToggleNavigation(0);
 
@@ -512,7 +522,16 @@ namespace GHelper
             if (string.IsNullOrEmpty(text)) return;
             labelRisky.Text = text;
             labelRisky.Visible = true;
+            if (IntelCpu.IsTarget) FitRiskyLabel();
         }
+
+        // The label has a fixed height, so size it to whatever it shows
+        private void FitRiskyLabel() =>
+            labelRisky.Height = labelRisky.GetPreferredSize(new Size(labelRisky.Width, 0)).Height;
+
+        private static int DefaultTempLimit => IntelCpu.IsTarget ? IntelTuning.MaxTemp : CpuInfo.DefaultTemp;
+        // Separate key on MSI: older builds saved an unused "cpu_temp" there
+        private static string TempLimitKey => IntelCpu.IsTarget ? "intel_temp" : "cpu_temp";
 
         public void InitUV()
         {
@@ -522,8 +541,8 @@ namespace GHelper
             int cpuUV = Math.Max(trackUV.Minimum, Math.Min(trackUV.Maximum, AppConfig.GetMode("cpu_uv", 0)));
             int igpuUV = Math.Max(trackUViGPU.Minimum, Math.Min(trackUViGPU.Maximum, AppConfig.GetMode("igpu_uv", 0)));
 
-            int temp = AppConfig.GetMode("cpu_temp");
-            if (temp < CpuInfo.MinTemp || temp > CpuInfo.DefaultTemp) temp = CpuInfo.DefaultTemp;
+            int temp = AppConfig.GetMode(TempLimitKey);
+            if (temp < trackTemp.Minimum || temp > trackTemp.Maximum) temp = DefaultTempLimit;
 
             checkApplyUV.Enabled = checkApplyUV.Checked = AppConfig.IsApplyUV();
 
@@ -557,7 +576,7 @@ namespace GHelper
             if (installed && IntelCpu.IsTarget)
             {
                 panelTitleAdvanced.Visible = labelRisky.Visible = panelUV.Visible = panelUViGPU.Visible = true;
-                panelTitleTemp.Visible = panelTemperature.Visible = false; // Ryzen only
+                panelTitleTemp.Visible = panelTemperature.Visible = true;
             }
 
             VisualiseAdvancedValues();
@@ -568,7 +587,7 @@ namespace GHelper
             labelUV.Text     = trackUV.Value.ToString();
             labelUViGPU.Text = trackUViGPU.Value.ToString();
 
-            labelTemp.Text = (trackTemp.Value < CpuInfo.DefaultTemp) ? TempHelper.FormatTemp(trackTemp.Value) : "Default";
+            labelTemp.Text = (trackTemp.Value < DefaultTempLimit) ? TempHelper.FormatTemp(trackTemp.Value) : "Default";
         }
 
         private void AdvancedScroll()
@@ -578,7 +597,7 @@ namespace GHelper
 
             VisualiseAdvancedValues(); // no layout work while dragging
 
-            AppConfig.SetMode("cpu_temp", trackTemp.Value);
+            AppConfig.SetMode(TempLimitKey, trackTemp.Value);
             AppConfig.SetMode("cpu_uv", trackUV.Value);
             AppConfig.SetMode("igpu_uv", trackUViGPU.Value);
         }
@@ -1456,7 +1475,7 @@ namespace GHelper
 
             trackUV.Value = CpuInfo.MaxCPUUV;
             trackUViGPU.Value = CpuInfo.MaxIGPUUV;
-            trackTemp.Value = CpuInfo.DefaultTemp;
+            trackTemp.Value = DefaultTempLimit;
 
             trackCrossLoad.Value = AsusACPI.MaxCrossLoad;
             trackGPUtoCPU.Value = AsusACPI.MaxGPUtoCPU;
@@ -1464,7 +1483,7 @@ namespace GHelper
             SavePower();
 
             AdvancedScroll();
-            AppConfig.RemoveMode("cpu_temp");
+            AppConfig.RemoveMode(TempLimitKey);
 
             modeControl.ResetPerformanceMode();
 

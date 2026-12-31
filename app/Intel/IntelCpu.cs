@@ -13,6 +13,7 @@ namespace GHelper.Intel
         private static readonly object _lock = new();
         private static System.Threading.Timer? _stableTimer;
         private static bool _uvApplied;
+        private static bool _tempApplied;
 
         // Exists while freshly applied settings are still unproven.
         private static readonly string Marker = Path.Combine(
@@ -86,6 +87,39 @@ namespace GHelper.Intel
             lock (_lock) Get()?.RestorePower();
         }
 
+        // Offset the laptop had before M-Helper first changed it
+        private static int BiosTempOffset(int current)
+        {
+            int saved = AppConfig.Get("tcc_bios_offset");
+            if (saved >= 0) return saved;
+            AppConfig.Set("tcc_bios_offset", current);
+            return current;
+        }
+
+        // Empty string when there is nothing to do
+        private static string ApplyTemp(IntelTuning tuning)
+        {
+            int limit = AppConfig.GetMode("intel_temp");
+            bool wanted = limit >= IntelTuning.MinTemp && limit < IntelTuning.MaxTemp;
+            // A lowered limit survives an app restart, so "default" must still write once the slider was used
+            if (!wanted && !_tempApplied && AppConfig.Get("tcc_bios_offset") < 0) return "";
+
+            var now = tuning.ReadTemp();
+            if (!now.HasValue) return "Temp limit: blocked";
+
+            int bios = BiosTempOffset(now.Value.offset);
+            // Never allow hotter than the BIOS setting
+            int offset = wanted ? Math.Max(bios, now.Value.tjMax - limit) : bios;
+
+            if (wanted) Arm();
+            bool ok = tuning.SetTempOffset(offset);
+            if (ok) _tempApplied = wanted;
+
+            string result = $"Temp limit {now.Value.tjMax - offset}C: {(ok ? "OK" : "blocked")}";
+            Logger.WriteLine("Intel " + result);
+            return result;
+        }
+
         public static string ApplyUV()
         {
             lock (_lock)
@@ -96,8 +130,10 @@ namespace GHelper.Intel
                 int cpu = Math.Clamp(AppConfig.GetMode("cpu_uv", 0), IntelTuning.MinUV, 0);
                 int gpu = Math.Clamp(AppConfig.GetMode("igpu_uv", 0), IntelTuning.MinGpuUV, 0);
 
+                string temp = ApplyTemp(tuning);
+
                 // Nothing asked and nothing of ours to clear: leave other tools' values alone
-                if (cpu == 0 && gpu == 0 && !_uvApplied) return "Offsets are 0 mV";
+                if (cpu == 0 && gpu == 0 && !_uvApplied) return temp.Length > 0 ? temp : "Offsets are 0 mV";
 
                 Arm();
                 bool core = tuning.SetOffset(IntelTuning.PlaneCore, cpu);
@@ -107,7 +143,7 @@ namespace GHelper.Intel
 
                 string result = $"CPU UV {cpu}mV: {(core && cache ? "OK" : "blocked")}\niGPU UV {gpu}mV: {(igpu ? "OK" : "blocked")}";
                 Logger.WriteLine("Intel " + result.Replace('\n', ' '));
-                return result;
+                return temp.Length > 0 ? result + "\n" + temp : result;
             }
         }
 
@@ -116,7 +152,15 @@ namespace GHelper.Intel
             lock (_lock)
             {
                 var tuning = Get();
-                if (tuning == null || !_uvApplied) return;
+                if (tuning == null) return;
+
+                if (_tempApplied)
+                {
+                    int bios = AppConfig.Get("tcc_bios_offset");
+                    if (bios >= 0 && tuning.SetTempOffset(bios)) _tempApplied = false;
+                }
+
+                if (!_uvApplied) return;
                 tuning.SetOffset(IntelTuning.PlaneCore, 0);
                 tuning.SetOffset(IntelTuning.PlaneCache, 0);
                 tuning.SetOffset(IntelTuning.PlaneGpu, 0);
@@ -131,7 +175,9 @@ namespace GHelper.Intel
                 var tuning = Get();
                 if (tuning == null) return "Run as administrator with PawnIO installed";
                 var power = tuning.ReadPower();
-                return $"PL1: {power?.pl1}W | PL2: {power?.pl2}W{(power?.locked == true ? " (locked by BIOS)" : "")}\n" +
+                var temp = tuning.ReadTemp();
+                return $"Temp limit: {temp?.tjMax - temp?.offset}C\n" +
+                       $"PL1: {power?.pl1}W | PL2: {power?.pl2}W{(power?.locked == true ? " (locked by BIOS)" : "")}\n" +
                        $"Core: {tuning.ReadOffset(IntelTuning.PlaneCore)}mV | iGPU: {tuning.ReadOffset(IntelTuning.PlaneGpu)}mV";
             }
         }

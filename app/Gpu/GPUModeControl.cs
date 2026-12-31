@@ -21,8 +21,66 @@ namespace GHelper.Gpu
             settings = settingsForm;
         }
 
+        private void InitMsiGpu()
+        {
+            _ = settings.Handle; // first call is at startup on the UI thread, before the window exists
+
+            Task.Run(() =>
+            {
+                var gpu = MsiGpu.Find();
+                settings.Invoke(delegate
+                {
+                    if (gpu is null)
+                    {
+                        settings.HideGPUModes(false);
+                        return;
+                    }
+                    int mode = gpu.Value.enabled ? AsusACPI.GPUModeStandard : AsusACPI.GPUModeEco;
+                    AppConfig.Set("gpu_mode", mode);
+                    settings.ShowMsiGpuModes();
+                    settings.VisualiseGPUMode(mode);
+                });
+            });
+        }
+
+        private void SetMsiGpu(int mode)
+        {
+            bool enable = mode != AsusACPI.GPUModeEco;
+
+            if (!ProcessHelper.IsUserAdministrator())
+            {
+                ProcessHelper.RunAsAdmin("gpu");
+                return;
+            }
+
+            if (!enable && MessageBox.Show(
+                    "Disable the NVIDIA GPU? Close games first. External monitors may stop working until you choose Standard again.",
+                    "Eco mode", MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
+
+            settings.LockGPUModes();
+
+            Task.Run(async () =>
+            {
+                if (!enable) HardwareControl.DisposeGpuControl(); // release NvAPI first
+                bool ok = MsiGpu.Set(enable);
+                if (MsiGpu.Find()?.enabled == true) await HardwareControl.RecreateGpuControlWithRetry(3, 2);
+
+                settings.Invoke(delegate
+                {
+                    InitMsiGpu();
+                    if (!ok) MessageBox.Show("Could not switch the GPU. Close apps that use it, or restart and try again.", "GPU mode");
+                });
+            });
+        }
+
         public void InitGPUMode()
         {
+            if (Intel.IntelCpu.IsTarget)
+            {
+                InitMsiGpu();
+                return;
+            }
+
             if (AppConfig.NoGpu())
             {
                 settings.HideGPUModes(false);
@@ -79,6 +137,12 @@ namespace GHelper.Gpu
 
         public void SetGPUMode(int GPUMode, int auto = 0)
         {
+            if (Intel.IntelCpu.IsTarget)
+            {
+                SetMsiGpu(GPUMode);
+                return;
+            }
+
 
             int CurrentGPU = AppConfig.Get("gpu_mode");
             AppConfig.Set("gpu_auto", auto);
@@ -240,6 +304,8 @@ namespace GHelper.Gpu
 
         public bool AutoGPUMode(bool optimized = false, int delay = 0)
         {
+            if (Intel.IntelCpu.IsTarget) return false; // no automatic switching on MSI
+
 
             bool GpuAuto = AppConfig.Is("gpu_auto");
             bool ForceGPU = AppConfig.IsForceSetGPUMode() && !GpuAuto;
